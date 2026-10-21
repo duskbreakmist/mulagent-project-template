@@ -149,3 +149,10 @@ v0.1.1 已发布，实际安装／跨版本更新及双平台 CI 成功；完整
 2026-10-14 [AUDIT001-CODEX](../tasks/AUDIT001-CODEX.md) / codex-audit-20261013：用户选择单人串行，完成需求、分发边界、工作台状态机和可维护性审查，见 [详细评估](../reviews/AUDIT001-CODEX.md)。
 修复路径别名／大小写保护、分发种子防污染、多测试验收、未知生命周期停写、接力作者封存与异常回滚；补路径交叉回归、最低 Python CI 配置和双记录使用说明。默认分发仍为34项，根种子内容不变。
 基线94项通过；本地104项完整回归通过（477.953秒）。用户追加授权后37ab41a已推main；c4d9f5a修复相对源测试的模拟目录问题，[Windows／Ubuntu × Python 3.9／3.13 CI](https://github.com/duskbreakmist/mulagent-project-template/actions/runs/38433606962)四组均通过，每组104项回归与34项模板检查。真实客户端与跨机器仍未验证，标签未改。
+
+## UPDATE001-CODEX（从维护 CURRENT 保存）
+
+2026-10-14 [UPDATE001-CODEX](../tasks/UPDATE001-CODEX.md) / codex-audit-20261013：现有Python更新命令默认仅提交本次模板变更与基线，保留 `--no-commit`；新增身份／Git操作检查、字面路径及提交失败恢复说明，`apply --commit`支持已审阅候选。AI按实际业务维护README概述、功能与运行方式，模板说明独立；默认34项与四份状态种子不变。
+本地完整113项执行的短入口长度失败修正后，相关25项复测全过。用户追加上传要求后923f232已推main，Windows／Ubuntu × Python 3.9／3.13 CI四组全部通过，每组113项测试与34项模板检查；旧PILOT摘要保留到维护历史。
+
+2026-10-21 SIDECAR002-WB归档时仅调整相对链接并去掉CI行内链接，保留原文与当时验收语境。
