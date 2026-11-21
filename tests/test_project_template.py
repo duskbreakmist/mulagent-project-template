@@ -186,12 +186,81 @@ class ProjectTemplateTests(unittest.TestCase):
 
     def test_valid_task_states_do_not_treat_body_examples_as_metadata(self):
         path = self.root / ".agents/tasks/DEV001.md"
-        for status in ("todo", "in_progress", "blocked", "review", "done"):
+        for status in ("todo", "in_progress", "blocked", "review", "done", "cancelled"):
             with self.subTest(status=status):
                 path.write_text("# DEV001\n\n- status: " + status +
                                 "\n\n## Verification\n```yaml\nstatus: example\n```\n",
                                 encoding="utf-8")
+                self.write_board(active=["DEV001"] if status not in ("done", "cancelled") else [])
                 self.assertEqual(0, self.run_check().returncode)
+
+    def write_board(self, active=(), done=()):
+        sections = ["# 共享任务板", ""]
+        for name, entries in (("活跃任务", active), ("最近完成", done)):
+            sections.extend([f"## {name}", "", "| ID／文件 | 标题 |", "| --- | --- |"])
+            sections.extend(f"| [{task}]({task}.md) | 示例 |" for task in entries)
+            sections.append("")
+        (self.root / ".agents/tasks/README.md").write_text("\n".join(sections), encoding="utf-8")
+
+    def write_task(self, task, status):
+        (self.root / f".agents/tasks/{task}.md").write_text(
+            f"# {task}\n\n- status: {status}\n", encoding="utf-8")
+
+    def assert_record_error(self, message):
+        before = self.digest()
+        result = self.run_check()
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn(message, result.stderr.decode("utf-8"))
+        self.assertEqual(before, self.digest())
+
+    def test_index_uses_task_as_status_source(self):
+        self.write_task("DEMO001", "review")
+        self.assert_record_error("活跃任务缺少索引")
+        self.write_board(active=["DEMO001"])
+        self.assertEqual(0, self.run_check().returncode)
+        self.write_task("DEMO001", "blocked")
+        self.assertEqual(0, self.run_check().returncode)
+        index = self.root / ".agents/tasks/README.md"
+        index.write_text("## 活跃任务\n"
+                         "| ID／文件 | 标题 | status | owner | updated |\n"
+                         "| --- | --- | --- | --- | --- |\n"
+                         "| [DEMO001](DEMO001.md) | 示例 | review | demo | 2026-01-01 |\n",
+                         encoding="utf-8")
+        self.assert_record_error("status 列与 task 不一致")
+        index.write_text(index.read_text(encoding="utf-8").replace("| review |", "| blocked |"),
+                         encoding="utf-8")
+        self.assertEqual(0, self.run_check().returncode)
+        self.write_task("DEMO001", "cancelled")
+        self.assert_record_error("status 为 cancelled")
+        self.write_board(done=["DEMO001"])
+        self.assert_record_error("status 为 cancelled")
+        self.write_board()
+        self.assertEqual(0, self.run_check().returncode)
+
+    def test_index_and_current_limits_and_sections(self):
+        tasks = [f"DEMO{number:03}" for number in range(11)]
+        for task in tasks:
+            self.write_task(task, "done")
+        self.write_board(done=tasks)
+        self.assert_record_error("最多保留 10 项")
+        self.write_board(done=tasks[:10])
+        current = self.root / "docs/CURRENT.md"
+
+        def entry(task, prefix="### "):
+            return f"{prefix}[{task}](../.agents/tasks/{task}.md)\n"
+
+        current.write_text("## 活跃与待办\n\n" + entry(tasks[0], "- "), encoding="utf-8")
+        self.assert_record_error("status 为 done")
+        current.write_text("## 最近完成\n\n" + "".join(map(entry, tasks[:4])), encoding="utf-8")
+        self.assert_record_error("最多保留 3 项")
+        summary = "## 最近完成\n\n" + entry(tasks[0])
+        current.write_text(summary + "摘要正文\n" * 11, encoding="utf-8")
+        self.assert_record_error("摘要超过 10 行")
+        self.write_task(tasks[10], "cancelled")
+        current.write_text(summary + entry(tasks[10], "- ") + "摘要正文\n" * 9, encoding="utf-8")
+        self.assertEqual(0, self.run_check().returncode)  # 正文可引用已停止的历史任务。
+        current.write_text(summary + entry(tasks[10]), encoding="utf-8")
+        self.assert_record_error("status 为 cancelled")
 
     def test_version_one_remains_a_basic_integrity_check(self):
         self.rewrite_manifest(lambda data: data.update(version=1))

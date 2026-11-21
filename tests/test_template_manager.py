@@ -111,6 +111,8 @@ class TemplateManagerTests(unittest.TestCase):
 
         write("README.md", """# 标签示例工程
 
+[当前工作](docs/CURRENT.md)
+
 ## 工程约定
 
 - 技术栈／依赖：Python 3.9+标准库，无第三方依赖或锁文件。
@@ -134,10 +136,15 @@ class TemplateManagerTests(unittest.TestCase):
                 .replace("base_commit: 待记录", "base_commit: " + self.git(project, "rev-parse", "HEAD")))
         task = task.replace("## Objective\n", "## Objective\n\n"
                             "按[工程约定](../../README.md#工程约定)合并标签空白并拒绝无效输入；"
-                            "验收命令 python -m unittest discover -s tests -v。\n", 1)
+                            "验收命令 python -m unittest discover -s tests -v，证据随本任务保存。\n", 1)
         write(".agents/tasks/DEV001.md", task)
-        write(".agents/tasks/README.md", "# 任务索引\n\n[DEV001](DEV001.md)：in_progress，workflow-fixture。\n")
-        write("docs/CURRENT.md", "# 当前记录\n\n[DEV001](../.agents/tasks/DEV001.md)：正在实现。\n")
+        board_table = "| ID／文件 | 标题 |\n| --- | --- |\n"
+        board_entry = "| [DEV001](DEV001.md) | 标签规范化 |\n"
+        active_board = "# 任务索引\n\n## 活跃任务\n\n" + board_table
+        done_board = "\n## 最近完成\n\n" + board_table
+        current_entry = "- [DEV001](../.agents/tasks/DEV001.md)"
+        write(".agents/tasks/README.md", active_board + board_entry + done_board)
+        write("docs/CURRENT.md", "# 当前记录\n\n## 活跃与待办\n\n" + current_entry + "：正在实现。\n")
         checker = ("tools/check_template.py", "--root", ".")
         self.assertEqual(0, execute(*checker).returncode)
         bad_app = """def normalize_label(text):
@@ -182,8 +189,10 @@ class LabelTests(unittest.TestCase):
         task += "\n## 示例验收结果\n\n业务测试3项通过，语法检查通过；记录过失败与修复。"
         task += "单fixture核对代码／测试／契约，不声称独立AI审查或产品上线。\n"
         write(".agents/tasks/DEV001.md", task)
-        write(".agents/tasks/README.md", "# 最近完成\n\n[DEV001](DEV001.md)：done，workflow-fixture。\n")
-        write("docs/CURRENT.md", "# 最近完成\n\n[DEV001](../.agents/tasks/DEV001.md)：标签规范化，业务3项通过。\n")
+        self.assertIn("status 为 done", execute(*checker).stderr.decode("utf-8"))
+        write(".agents/tasks/README.md", active_board + done_board + board_entry)
+        self.assertIn("status 为 done", execute(*checker).stderr.decode("utf-8"))
+        write("docs/CURRENT.md", "# 当前记录\n\n## 最近完成\n\n" + current_entry + "：业务 3 项通过。\n")
         files = ("README.md", "agents_list.md", ".agents/coordination.md", ".agents/tasks/DEV001.md",
                  ".agents/tasks/README.md", "docs/CURRENT.md", "app.py", "tests/test_labels.py")
         self.git(project, "add", "--", *files)

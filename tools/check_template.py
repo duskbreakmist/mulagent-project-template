@@ -1,4 +1,4 @@
-"""只读检查模板完整性；v2 另检查 Markdown 本地链接和任务 status，不初始化或修复工程。"""
+"""只读检查模板完整性、链接及标准任务记录。"""
 import argparse
 import ast
 import hashlib
@@ -8,7 +8,8 @@ import re
 import subprocess
 from urllib.parse import unquote, urlsplit
 
-TASK_STATUSES = {"todo", "in_progress", "blocked", "review", "done"}
+ACTIVE_STATUSES = {"todo", "in_progress", "blocked", "review"}
+TASK_STATUSES = ACTIVE_STATUSES | {"done", "cancelled"}
 # 固定最小协议／工具锚点，而不是复制整个分发清单；允许新增组成文件。
 CORE_FILES = {"AGENTS.md", ".agents/PROTOCOL.md", ".agents/coordination.md",
               ".agents/guides/git.md", ".agents/guides/modes.md",
@@ -71,9 +72,8 @@ def readable_text(path):
     return text
 
 
-def prose_only(text):
+def unfenced_lines(text):
     # 示例代码不参与链接校验；支持反引号和波浪线围栏，长度必须匹配。
-    lines = []
     fence = None
     for line in text.splitlines():
         match = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
@@ -84,8 +84,11 @@ def prose_only(text):
         if match:
             fence = match[1]
             continue
-        lines.append(line)
-    return re.sub(r"(`+).*?\1", "", "\n".join(lines))
+        yield line
+
+
+def prose_only(text):
+    return re.sub(r"(`+).*?\1", "", "\n".join(unfenced_lines(text)))
 
 
 def destination(text, start):
@@ -135,8 +138,9 @@ def check_links(root, path, text):
             raise ValueError("断链: " + str(path.relative_to(root)) + " -> " + target)
 
 
-def check_task_statuses(root, directory=".agents/tasks"):
+def task_statuses(root, directory=".agents/tasks"):
     tasks = safe_path(root, directory)
+    result = {}
     for path in tasks.rglob("*.md"):
         safe_path(root, path.relative_to(root))
         if path.name == "README.md" or path.name.startswith("TEMPLATE"):
@@ -146,8 +150,102 @@ def check_task_statuses(root, directory=".agents/tasks"):
         statuses = re.findall(r"(?m)^\s*(?:-\s*)?status\s*:\s*([^\n]*)$", text)
         if len(statuses) > 1:
             raise ValueError("重复 status: " + str(path.relative_to(root)))
-        if statuses and statuses[0].split("#", 1)[0].strip().strip("`") not in TASK_STATUSES:
+        if not statuses:
+            continue
+        status = statuses[0].split("#", 1)[0].strip().strip("`")
+        if status not in TASK_STATUSES:
             raise ValueError("非法任务 status: " + str(path.relative_to(root)))
+        result[path.resolve()] = status
+    return result
+
+
+def record_sections(text):
+    # 只理解模板约定的二级标题，保留工程自定义区段。
+    parts = re.split(r"(?m)^ {0,3}##[ \t]+(.+?)[ \t]*$", "\n".join(unfenced_lines(text)))
+    return dict(zip(parts[1::2], parts[2::2]))
+
+
+def linked_task(root, path, text):
+    prose = prose_only(text)
+    for match in re.finditer(r"\]\(", prose):
+        target = urlsplit(destination(prose, match.end()))
+        if target.scheme or target.netloc or not target.path:
+            continue
+        candidate = safe_path(root, path.parent / unquote(target.path)).resolve()
+        if (candidate.is_relative_to(root / ".agents/tasks") and candidate.suffix == ".md" and
+                candidate.name != "README.md" and not candidate.name.startswith("TEMPLATE")):
+            return candidate
+    return None
+
+
+def check_record_status(root, path, section, task, statuses, allowed):
+    status = statuses.get(task)
+    if status not in allowed:
+        raise ValueError(f"{path.relative_to(root)} / {section}: {task.relative_to(root)} "
+                         f"的 status 为 {status or '缺失'}，不属于此区段")
+    return status
+
+
+def check_task_index(root, path, text, statuses):
+    sections = record_sections(text)
+    seen = set()
+    for section, allowed in (("活跃任务", ACTIVE_STATUSES), ("最近完成", {"done"})):
+        rows = sections.get(section, "").strip().splitlines()
+        # 旧版表格带 status 列；新版只保留导航所需的两列。
+        for index, line in enumerate(rows):
+            if re.match(r"^\s*\|\s*ID／文件\s*\|", line):
+                break
+        else:
+            continue
+        header = rows[index].strip().strip("|").split("|")
+        columns = [cell.strip().strip("`") for cell in header]
+        status_column = columns.index("status") if "status" in columns else None
+        count = 0
+        for row in rows[index + 2:]:
+            if not row.lstrip().startswith("|"):
+                break
+            cells = re.split(r"(?<!\\)\|", row.strip().strip("|"))
+            task = linked_task(root, path, cells[0])
+            if task is None:
+                raise ValueError(f"{path.relative_to(root)} / {section}: 首列缺少任务链接")
+            status = check_record_status(root, path, section, task, statuses, allowed)
+            if status_column is not None and (
+                    status_column >= len(cells) or cells[status_column].strip().strip("`") != status):
+                raise ValueError(f"{path.relative_to(root)}: {task.relative_to(root)} 的 status 列与 task 不一致")
+            if task in seen:
+                raise ValueError(f"{path.relative_to(root)}: 重复索引 {task.relative_to(root)}")
+            seen.add(task)
+            count += 1
+        if section == "活跃任务":
+            missing = sorted(task for task, status in statuses.items()
+                             if status in ACTIVE_STATUSES and task not in seen)
+            if missing:
+                names = "、".join(str(task.relative_to(root)) for task in missing)
+                raise ValueError(f"{path.relative_to(root)}: 活跃任务缺少索引 {names}")
+        elif count > 10:
+            raise ValueError(f"{path.relative_to(root)} / {section}: 最多保留 10 项")
+
+
+def check_current(root, path, text, statuses):
+    sections = record_sections(text)
+    for section, allowed in (("活跃与待办", ACTIVE_STATUSES), ("最近完成", {"done"})):
+        content = sections.get(section, "")
+        blocks = re.split(r"(?m)^ {0,3}###[ \t]+", content)
+        # 三级标题后的正文可引用其他任务，只以标题首行判定归类。
+        entries = [[line] for line in blocks[0].splitlines()
+                   if re.match(r"(?:[-*+] |\d+[.)] |\[)", line)]
+        entries.extend(block.splitlines() for block in blocks[1:] if block.strip())
+        count = 0
+        for lines in entries:
+            task = linked_task(root, path, lines[0])
+            if task is None:
+                continue
+            check_record_status(root, path, section, task, statuses, allowed)
+            count += 1
+            if section == "最近完成" and sum(bool(line.strip()) for line in lines[1:]) > 10:
+                raise ValueError(f"{path.relative_to(root)} / {section}: {task.relative_to(root)} 摘要超过 10 行")
+        if section == "最近完成" and count > 3:
+            raise ValueError(f"{path.relative_to(root)} / {section}: 最多保留 3 项")
 
 
 def check_maintenance_seeds(root):
@@ -263,7 +361,13 @@ def validate(root, maintenance=False):
             markdown.append((readme, readable_text(readme)))
         for path, text in markdown:
             check_links(root, path, text)
-        check_task_statuses(root)
+        statuses = task_statuses(root)
+        index = safe_path(root, ".agents/tasks/README.md")
+        current = safe_path(root, "docs/CURRENT.md")
+        if index.is_file():
+            check_task_index(root, index, readable_text(index), statuses)
+        if current.is_file():
+            check_current(root, current, readable_text(current), statuses)
     if maintenance:
         # 显式维护模式，避免把业务项目同名目录或历史快照当成活跃任务板。
         check_maintenance_seeds(root)
@@ -274,7 +378,7 @@ def validate(root, maintenance=False):
             for path in safe_path(root, "docs/maintenance/" + directory).rglob("*.md"):
                 safe_path(root, path.relative_to(root))
                 check_links(root, path, readable_text(path))
-        check_task_statuses(root, "docs/maintenance/tasks")
+        task_statuses(root, "docs/maintenance/tasks")
     return len(required)
 
 

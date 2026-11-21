@@ -26,7 +26,7 @@ AI首次明确业务需求后主动将业务README写成项目概述，说明用
 已有工程README属于业务文档，旧清单中的README仍受兼容保护；update不自动加入本节、创建或恢复业务README，迁移时只从新基线移除旧README条目；在保留业务说明的前提下手工添加约定或已有规范链接即可，不覆盖整份README。
 从旧版迁入本次README分离规则时，用最新版同级工具执行update。若已用旧updater完成首次升级，它可能保留旧README基线项；提交这次更新后，再用工程内已更新的updater执行一次update即可清理该元数据。实际业务README始终保留。
 新工程的最小验收流程为：init→自身check→建立lite task→实现一个明确小功能→运行业务测试与相关构建→审查diff→更新task／索引／CURRENT→显式提交。失败用例修复后重跑，记录实际命令、结果和未测项。已有工程保留并引用现有约定。
-`TEMPLATE_OK` 不代替业务构建／测试，也不证明task与索引／CURRENT同步或工程可上线。业务工程无需复制母仓库回归；运行自己的验收命令即可。
+`TEMPLATE_OK` 表示模板与受支持的记录格式通过结构检查。业务验收使用工程自己的构建、测试和交付标准。
 
 ### 使用未推送的本地版本
 
@@ -134,7 +134,7 @@ git pull --ff-only
 
 更新锁只协调本工具的并发运行，不是所有编辑器的事务锁。残留 .agents/.template-update.lock 时，核对 host／pid 和实际持有者停写后再人工清理，不按超时自动删除。
 
-母仓库使用 `python tools/check_template.py --root . --maintenance`，额外检查维护入口、tasks／runs／history 本地链接与维护 task 状态；实际整合者记在 docs/maintenance/COORDINATION.md。默认业务检查验证v2核心协议／工具锚点、清单文件、受管理Python语法、链接和业务任务状态。检查不执行被检查代码，也不认证协议执行事实或文件来源；手工复制包无需安装基线。v1仍采用基本完整性检查。
+母仓库使用 `python tools/check_template.py --root . --maintenance`，额外检查维护入口、tasks／runs／history 本地链接与维护 task 状态；实际整合者记在 docs/maintenance/COORDINATION.md。默认业务检查验证 v2 核心协议／工具锚点、清单文件、受管理 Python 语法、链接、任务状态和[标准索引／CURRENT](../.agents/guides/records.md#登记索引与稳定路径)。已有工程可保留旧表格；自定义区段由 integrator 核对。手工复制包无需安装基线，v1 采用基本完整性检查。
 
 清单、基线与更新计划的文件路径采用规范的正斜线相对路径；拒绝 Git 元数据、安装器保留路径、路径别名、Windows 设备名及大小写碰撞，避免同一份分发包在不同系统上指向不同文件。母仓库维护检查另核对已审阅的空种子基准；业务工程的实际登记、任务和 CURRENT 可以正常填写。
 
