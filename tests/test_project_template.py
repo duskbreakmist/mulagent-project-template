@@ -29,7 +29,7 @@ class ProjectTemplateTests(unittest.TestCase):
     def run_check(self, *extra):
         # 从新目录运行已复制的脚本，检查它没有引用原工程。
         return subprocess.run(
-            [sys.executable, "tools/check_template.py", "--root", ".", *extra],
+            [sys.executable, "-X", "utf8", "tools/check_template.py", "--root", ".", *extra],
             cwd=self.root, capture_output=True)
 
     def digest(self):

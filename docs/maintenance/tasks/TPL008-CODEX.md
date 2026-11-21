@@ -34,3 +34,9 @@ Windows / Python 3.13.8，设置 `PYTHONUTF8=1`。将新增用例与基线检查
 保留这项检查和复现用例，错误时由维护者合并同名标准区段。使用说明与原反馈入口相连，继续使用已有任务记录。真实客户端能否因复用经验而减少接手时间或返工，尚待实际项目验证。
 
 Windows 上运行 `python -m unittest discover -s tests -v`，Python 3.13.8 通过 132 项（690.143 秒），Python 3.9.25 通过 132 项（713.681 秒）。两版运行 `python tools/check_template.py --root . --maintenance` 均返回 `TEMPLATE_OK files=35`。本轮未运行 Ubuntu 或远端 CI。
+
+## 推送后的 CI 修正
+
+提交 c954379 的[首次远端检查](https://github.com/duskbreakmist/mulagent-project-template/actions/runs/44885774391)中，Windows 两组出现中文诊断编码断言失败，Ubuntu 26.04 在安装 Python 3.9 时失败。此次修正范围为测试子进程和 CI 运行器，验收包括关闭父进程 UTF-8 模式后运行原失败用例，以及核对修正提交上全部四组远端结果。
+
+测试现在用 `-X utf8` 启动需要解码中文诊断的检查器。Windows / Python 3.13.8 设置 `PYTHONUTF8=0`，重跑失败日志对应的四个测试方法（含两个分区子用例），全部通过。维护检查返回 `TEMPLATE_OK files=35`。根据 [setup-python 构建清单](https://github.com/actions/python-versions/blob/main/versions-manifest.json)，Linux / Python 3.9 使用提供 x64 构建的 Ubuntu 24.04，3.13 继续跟随 ubuntu-latest。

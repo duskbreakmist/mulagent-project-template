@@ -145,7 +145,8 @@ class TemplateManagerTests(unittest.TestCase):
         current_entry = "- [DEV001](../.agents/tasks/DEV001.md)"
         write(".agents/tasks/README.md", active_board + board_entry + done_board)
         write("docs/CURRENT.md", "# 当前记录\n\n## 活跃与待办\n\n" + current_entry + "：正在实现。\n")
-        checker = ("tools/check_template.py", "--root", ".")
+        # 诊断断言按 UTF-8 解码管道输出，显式约定子进程编码。
+        checker = ("-X", "utf8", "tools/check_template.py", "--root", ".")
         self.assertEqual(0, execute(*checker).returncode)
         bad_app = """def normalize_label(text):
     if not isinstance(text, str):
