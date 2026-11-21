@@ -159,10 +159,16 @@ def task_statuses(root, directory=".agents/tasks"):
     return result
 
 
-def record_sections(text):
-    # 只理解模板约定的二级标题，保留工程自定义区段。
+def record_sections(text, standard_titles, path):
+    # 合并记录可能留下同名标题，不能用后一段覆盖前一段的验收内容。
     parts = re.split(r"(?m)^ {0,3}##[ \t]+(.+?)[ \t]*$", "\n".join(unfenced_lines(text)))
-    return dict(zip(parts[1::2], parts[2::2]))
+    sections = {}
+    for title, content in zip(parts[1::2], parts[2::2]):
+        if title in standard_titles:
+            if title in sections:
+                raise ValueError(f"{path}: 重复标准分区: {title}")
+            sections[title] = content
+    return sections
 
 
 def linked_task(root, path, text):
@@ -187,9 +193,10 @@ def check_record_status(root, path, section, task, statuses, allowed):
 
 
 def check_task_index(root, path, text, statuses):
-    sections = record_sections(text)
+    allowed_by_section = {"活跃任务": ACTIVE_STATUSES, "最近完成": {"done"}}
+    sections = record_sections(text, allowed_by_section, path.relative_to(root))
     seen = set()
-    for section, allowed in (("活跃任务", ACTIVE_STATUSES), ("最近完成", {"done"})):
+    for section, allowed in allowed_by_section.items():
         rows = sections.get(section, "").strip().splitlines()
         # 旧版表格带 status 列；新版只保留导航所需的两列。
         for index, line in enumerate(rows):
@@ -227,8 +234,9 @@ def check_task_index(root, path, text, statuses):
 
 
 def check_current(root, path, text, statuses):
-    sections = record_sections(text)
-    for section, allowed in (("活跃与待办", ACTIVE_STATUSES), ("最近完成", {"done"})):
+    allowed_by_section = {"活跃与待办": ACTIVE_STATUSES, "最近完成": {"done"}}
+    sections = record_sections(text, allowed_by_section, path.relative_to(root))
+    for section, allowed in allowed_by_section.items():
         content = sections.get(section, "")
         blocks = re.split(r"(?m)^ {0,3}###[ \t]+", content)
         # 三级标题后的正文可引用其他任务，只以标题首行判定归类。

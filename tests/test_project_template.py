@@ -262,6 +262,26 @@ class ProjectTemplateTests(unittest.TestCase):
         current.write_text(summary + entry(tasks[10]), encoding="utf-8")
         self.assert_record_error("status 为 cancelled")
 
+    def test_duplicate_standard_sections_cannot_hide_stale_task(self):
+        self.write_task("DEMO001", "cancelled")
+        for name, row in (
+                (".agents/tasks/README.md", "| ID／文件 | 标题 |\n| --- | --- |\n| [任务](DEMO001.md) | 示例 |"),
+                ("docs/CURRENT.md", "- [任务](../.agents/tasks/DEMO001.md)")):
+            with self.subTest(name=name):
+                path = self.root / name
+                original = path.read_text(encoding="utf-8")
+                try:
+                    path.write_text(f"## 最近完成\n\n{row}\n\n## 最近完成\n", encoding="utf-8")
+                    self.assert_record_error("重复标准分区: 最近完成")
+                finally:
+                    path.write_text(original, encoding="utf-8")
+
+    def test_duplicate_custom_and_fenced_headings_are_allowed(self):
+        path = self.root / "docs/CURRENT.md"
+        with path.open("a", encoding="utf-8") as stream:
+            stream.write("\n## 备注\n\n## 备注\n\n```markdown\n## 最近完成\n```\n")
+        self.assertEqual(0, self.run_check().returncode)
+
     def test_version_one_remains_a_basic_integrity_check(self):
         self.rewrite_manifest(lambda data: data.update(version=1))
         path = self.root / "AGENTS.md"
