@@ -226,6 +226,11 @@ class LabelTests(unittest.TestCase):
         self.assertNotIn("README.md", M.read_state(self.project)["files"])
         text = (self.project / "README.md").read_text(encoding="utf-8")
         self.assertEqual(M.PROJECT_README, text)
+        self.assertLess(text.index("## 需求文件与交付物"), text.index("## 项目概述"))
+        for folder, path in (("inputs", "inputs/<任务名>/"),
+                             ("deliverables", "deliverables/<任务编号或任务名>/")):
+            self.assertIn(path, text)
+            self.assertFalse((self.project / folder).exists())
         self.assertIn("## 工程约定", text)
         self.assertIn("## 项目概述", text)
         self.assertIn("## 运行与验证", text)
@@ -313,7 +318,9 @@ class LabelTests(unittest.TestCase):
     def test_update_changes_rules_but_preserves_project_state(self):
         local = {"agents_list.md": "# 实际登记\n", ".agents/coordination.md": "# 实际负责人\n",
                  ".agents/tasks/README.md": "# 实际索引\n", "docs/CURRENT.md": "# 实际进度\n",
-                 "README.md": "# 我的业务工程\n", ".agents/tasks/DEV001.md": "# 实际任务\n- status: done\n"}
+                 "README.md": "# 我的业务工程\n\n需求在 `ref/`，交付在 `release/`。\n",
+                 ".agents/tasks/DEV001.md": "# 实际任务\n- status: done\n",
+                 "ref/DEV001/需求.md": "# 原始需求\n", "release/DEV001/报告.md": "# 最终报告\n"}
         for name, text in local.items():
             path = self.project / name
             path.parent.mkdir(parents=True, exist_ok=True)

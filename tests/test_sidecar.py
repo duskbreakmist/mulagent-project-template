@@ -84,6 +84,10 @@ class SidecarTests(unittest.TestCase):
         before = self.snapshot()
         self.install()
         self.assertEqual(before, self.snapshot())
+        readme = (self.collab / "README.md").read_text(encoding="utf-8")
+        self.assertIn("需求文件和正式交付物的位置见绑定业务仓库的 README", readme)
+        for folder in ("inputs", "deliverables"):
+            self.assertFalse((self.collab / folder).exists())
         self.assertEqual("", self.git(self.collab, "status", "--porcelain"))
         self.assertEqual("", self.git(self.collab, "remote"))
         descriptor = M.sidecar_descriptor(self.collab)

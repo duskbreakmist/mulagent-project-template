@@ -168,3 +168,10 @@ v0.1.1 已发布，实际安装／跨版本更新及双平台 CI 成功；完整
 
 2026-10-21 [SIDECAR001-CODEX](../tasks/SIDECAR001-CODEX.md) / codex-sidecar-20261021：新增显式sidecar安装、entry首次提示与bind恢复；新Agent打开协作目录，显示指向的业务路径。双仓库边界、配置回滚与检查接入，默认安装不变；清单35项，根种子不变。
 Windows／Python 3.13.8完整128项通过（506.774秒，含旁路15项），维护与diff检查通过。用户追加授权后d364245已推main，GitHub API核对分支SHA一致；[对应CI](https://github.com/duskbreakmist/mulagent-project-template/actions/runs/39617107436)已触发，核验时queued，未记为通过。Linux／3.9、跨机跨盘和真实客户端首次加载仍未完成本轮验收；原生弹窗未接入；AUDIT001摘要移入维护历史。
+
+## SIDECAR001 设计评审（已完成）
+
+2026-10-21 [SIDECAR002-WB](../tasks/SIDECAR002-WB.md) / wb-hy4-20261011：只读评审旁路安装设计。方向合理（零侵入、边界诚实、防护完整），三个代价：绑定仪式重（BOOT005“移动后失效”的加强版）、双仓四次跳转日常税、可发现性靠 entry+AGENTS 自觉存在静默失效面。
+四条改进候选（单行指针文件、finish 助手、协作仓远程备份指南、doctor 自检）与替代方案 orphan collab 分支+worktree（消灭 bind 但记录随业务远端公开）均未实施，立任务与否由用户裁决。UPDATE001 旧摘要归入维护历史。
+
+2026-12-07 从维护 CURRENT 归档，仅调整 task 相对链接。

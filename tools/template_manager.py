@@ -23,6 +23,8 @@ SIDECAR_README = """# 业务工程协作记录
 
 本仓库保存模板规则、任务、交接和验证证据；源码、业务 README 和业务测试保存在绑定的业务仓库。
 
+需求文件和正式交付物的位置见绑定业务仓库的 README。默认位置和验证证据的归属见[文件与命令的归属](docs/sidecar.md#文件与命令的归属)。
+
 启动前执行 `python tools/template_manager.py entry --root .`，将输出的提示词交给 AI，并确认它能读写两个目录。
 本机业务路径由 `git config --local --get agent.projectRoot` 查询，不提交机器绝对路径。
 
@@ -41,6 +43,13 @@ CORE_FILES = {"AGENTS.md", ".agents/PROTOCOL.md", ".agents/coordination.md",
               ".agents/tasks/TEMPLATE-lite.md", ".agents/template_manifest.json",
               "tools/check_template.py", "tools/template_manager.py"}
 PROJECT_README = """# 项目名称
+
+## 需求文件与交付物
+
+- 把需求说明、截图和原始附件放到 `inputs/<任务名>/`。有文件时再在工程根目录下创建它。
+- 到 `deliverables/<任务编号或任务名>/` 领取正式交付。完成回复会链接实际文件。
+
+已有约定时，把这两项改成项目使用的位置。[目录与路径规则](template_readme.md#需求文件与交付物)
 
 ## 项目概述
 

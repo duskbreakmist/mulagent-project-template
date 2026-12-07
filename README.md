@@ -4,6 +4,10 @@
 
 业务工程拥有独立 Git 历史。AI 按实际需求与实现维护业务 README 的项目概述、功能和运行方式；模板使用说明保存在 `template_readme.md`。
 
+新工程的业务 README 会提示把需求附件放在 `inputs/`，到 `deliverables/` 取正式交付。已有工程沿用自己的目录，在业务 README 中标明实际入口。[需求文件与交付物](template_readme.md#需求文件与交付物)
+
+维护本仓库时，也可以把需求材料放在 `inputs/<任务名>/`。模板规则和程序通过 Git 提交交付，有独立交付文件时使用 `deliverables/<任务编号>/`。从[母模板维护记录](docs/maintenance/CURRENT.md)可找到每项任务及其验证结果。
+
 ## 快速开始：跟随 main（非固定版本）
 
 需要 Python 3.9+、Git 和自己的真实 Git 提交身份；若系统使用 `python3`，替换下面的 `python`。在**新的空业务工程目录**执行，工具仓库放在同级目录：
