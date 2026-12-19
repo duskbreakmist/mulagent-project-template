@@ -5,7 +5,7 @@
 - assignment: accepted
 - module: 便携工具
 - priority: P1
-- summary: 便携命令和自维护看板已通过安装、升级、分发及浏览器验证
+- summary: 已验证公开安装和 CP1252 兼容性，补充新电脑命令指南
 - blocker: 无
 - owner: codex-portable
 - parent: 无
@@ -34,6 +34,12 @@ Windows H:/Project/agent-project-template，以 .agents/template_manifest.json �
 - 在 H 盘隔离 Git 源和中文空格目录测试安装与登记。首次受父仓库嵌套保护拦截，使用仅在测试子进程生效的 Git 发现边界隔离后通过。新工程没有 bin、cli、components、config 和维护目录。临时 Git 克隆运行 self-update 能快进、保留登记、拒绝未提交工作区。
 - bin/mulagent_template.cmd doctor 与 check 通过。用本机 Chrome 检查 30 份维护任务、11 个旧估算与新增业务任务。Windows 端口重复绑定经独占监听修正，重复启动返回现有 URL。Unix 脚本已用 sh -n 检查语法。
 - 未实测 Linux、macOS、Python 3.9 和远端 CI。本轮仅本地提交。未修改永久 PATH，旧版服务已由母仓库组件接替。
+
+## 发布复核
+
+按用户指令发布 7b30522，核对 push 工作流。范围为看板端口复用测试和首次使用说明。用 PYTHONIOENCODING=cp1252 复现并验证，保留对复用地址的断言，按最终提交核对四项 CI。
+
+[首次使用说明](../../optional/quickstart.md)已加入 README。Windows 从 GitHub 重新克隆 7b30522，验证 version、doctor、init、check、status、list、register、update --check、update、self-update，业务目录与安装目录均保持干净。首轮[远端检查](https://github.com/duskbreakmist/mulagent-project-template/actions/runs/50501383054)暴露 CP1252 无法输出中文。复现后改为在内存中断言复用地址，PYTHONIOENCODING=cp1252 下运行 python -m unittest discover -s tests -p test_dashboard.py，7 项通过。最终远端结果以本修复提交对应的 push 工作流为准。
 
 ## Remaining
 

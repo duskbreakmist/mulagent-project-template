@@ -1,3 +1,5 @@
+from contextlib import redirect_stdout
+from io import StringIO
 import tempfile
 import threading
 import unittest
@@ -59,8 +61,12 @@ class DashboardTests(unittest.TestCase):
             thread.start()
             try:
                 with patch.object(server.webbrowser, "open") as launch:
-                    server.serve(listener.server_port, True)
-                    launch.assert_called_once_with(f"http://127.0.0.1:{listener.server_port}")
+                    # Windows CI 的日志编码可能是 CP1252，直接检查 Unicode 输出。
+                    url = f"http://127.0.0.1:{listener.server_port}"
+                    with redirect_stdout(StringIO()) as output:
+                        server.serve(listener.server_port, True)
+                    self.assertIn(url, output.getvalue())
+                    launch.assert_called_once_with(url)
             finally:
                 listener.shutdown()
                 thread.join()

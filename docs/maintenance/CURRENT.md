@@ -4,7 +4,7 @@
 
 ## 便携命令与看板组件（已完成）
 
-2026-12-19 [TPL011-CODEX](tasks/TPL011-CODEX.md) / codex-portable。安装目录由用户选择，手动将 bin 加入 PATH。母仓库使用维护任务和单独的空种子校验，业务工程共享本机看板。Windows 回归 141 项及后续 12 项定向检查通过。[使用说明](../../components/dashboard/README.md)。
+2026-12-19 [TPL011-CODEX](tasks/TPL011-CODEX.md) / codex-portable。安装目录由用户选择，手动将 bin 加入 PATH。母仓库使用维护任务和单独的空种子校验，业务工程共享本机看板。Windows 回归 141 项及后续 12 项定向检查通过。[使用说明](../../components/dashboard/README.md)。发布复核已修正 Windows 默认日志编码下的看板复用测试，补充[新电脑命令指南](../optional/quickstart.md)。
 
 ## 任务进度字段（已完成）
 

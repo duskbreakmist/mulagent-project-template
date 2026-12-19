@@ -12,6 +12,8 @@
 
 ## 推荐用法 · 安装一次，多个工程共用
 
+首次使用可按[新电脑安装与日常命令](docs/optional/quickstart.md)逐步操作。
+
 准备 Git、Python 3.9+ 和自己的 Git 提交身份。自行选择工具仓库位置。Windows 需要能执行 python，Linux 和 macOS 使用 python3。已有包含 bin 的母仓库可直接使用，跳过克隆。
 
 ```powershell
