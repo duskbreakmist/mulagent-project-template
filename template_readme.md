@@ -4,6 +4,10 @@
 
 现在也可从独立 [GitHub 母模板仓库](https://github.com/duskbreakmist/mulagent-project-template) 用命令安装及更新；见 [安装与更新说明](docs/template-usage.md)。复制旧工程时先 adopt 建立可追溯基线，不能直接整目录覆盖。
 
+## 进度看板
+
+Agent 在工作中维护[任务进度](.agents/guides/records.md#任务进度)。可选独立工具 Project Dashboard 登记各协作根后直接汇总。无需数据库，未使用看板也可直接读任务头。
+
 ## README 的归属
 
 母仓库README.md只留在母仓库；本文件是分发给业务工程的模板说明。业务README由init独立生成，属于业务文档，不在新清单或template-state文件基线中，仍应由业务Git正常记录。

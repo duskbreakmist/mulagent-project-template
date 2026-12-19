@@ -2,6 +2,8 @@
 
 为单人开发、跨工具接力、worktree 分工和独立对照提供仓库规则：短 AGENTS 入口、按需指南、任务与交接记录，以及保护业务定制的安装更新工具。
 
+[任务进度字段](.agents/guides/records.md#任务进度)由两种任务模板共用。Project Dashboard 作为独立可选工具消费任务头，不随业务安装分发。
+
 业务工程拥有独立 Git 历史。AI 按实际需求与实现维护业务 README 的项目概述、功能和运行方式；模板使用说明保存在 `template_readme.md`。
 
 新工程的业务 README 会提示把需求附件放在 `inputs/`，到 `deliverables/` 取正式交付。已有工程沿用自己的目录，在业务 README 中标明实际入口。[需求文件与交付物](template_readme.md#需求文件与交付物)

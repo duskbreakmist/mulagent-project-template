@@ -8,6 +8,28 @@
 
 交接文件只在**中断且有剩余工作、责任转移、跨 Agent 接力或复杂检查点不足以由 task 恢复**时必需；同一 owner 正常完成可以由 task 收尾。额度异常退出无法补最后交接时，先用既有检查点恢复，不制造不可能的前置条件。
 
+## 任务进度
+
+两种任务模板均使用版本 1。一个任务一个文件，直接放在主协作目录的 .agents/tasks/，文件名为唯一任务 ID 加 .md。一级标题下、首个二级标题前每行一个字段，保留模板的其他字段。以下为头部节选。
+
+~~~markdown
+- progress_schema: 1
+- module: 导出
+- parent: TASK-010
+- priority: P1
+- owner: agent-1
+- status: blocked
+- summary: 样例已生成，等待验收基准
+- blocker: 缺少基准文件，收到后重新比对
+- updated: 2026-12-19
+~~~
+
+1. 建任务时选稳定的 module，同一模块用同一名称。parent 写父任务 ID 或“无”，禁止循环。priority 从 P0（最急）到 P3（最低），无明确优先级时用 P2。owner 用实际登记 ID。
+2. 接受并开工时从 todo 改为 in_progress。每完成一个可核查步骤，立即用一句 summary 更新成果或下一步，并刷新 updated（当地 YYYY-MM-DD）。正文保留验收证据。不要只在会话中报进度。
+3. 受阻时标 blocked，在 blocker 写明障碍和解除条件。恢复时改回实际状态并清为“无”。送审用 review，验收通过才用 done，取消用 cancelled 并记录原因。每次状态变化同步摘要和日期，按原规则维护索引和 CURRENT。
+4. Project Dashboard 登记协作目录后自动按模块统计已完成叶任务数 / 未取消叶任务数。父任务不重复计数，取消父任务时逐个处理子任务。长任务可拆成可独立验收的子任务。无需生成 progress.json 或从耗时推算百分比。
+5. 运行 python tools/check_template.py --root . 校验。已有无 progress_schema 的任务保持兼容，接手时可一次补齐。仅更新模板不会改写旧任务或自动登记工程。看板读取落盘文件，离线 Agent 不会自行更新。
+
 ## 任务约束与交付对象
 
 1. 实现前在 task 的 Objective 引用业务 README 或现有工程规范的适用条款，记下任务特有要求、验收方法和预期证据位置。未知项可先调查。用户补充或更正约束时，在继续受影响的工作前更新该段；新会话和接手者从同一 task 及所引条款恢复。

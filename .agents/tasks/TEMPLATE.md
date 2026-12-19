@@ -1,6 +1,11 @@
 # <TASK-ID> <标题>
 
 - status: todo
+- progress_schema: 1
+- module: <模块名>
+- priority: P2
+- summary: <当前进展或下一步>
+- blocker: 无
 - assignment: proposed
 - collaboration_mode: unset
 - mode_source: unset

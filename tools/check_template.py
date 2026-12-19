@@ -1,5 +1,6 @@
 """只读检查模板完整性、链接及标准任务记录。"""
 import argparse
+from datetime import date
 import ast
 import hashlib
 import json
@@ -138,6 +139,36 @@ def check_links(root, path, text):
             raise ValueError("断链: " + str(path.relative_to(root)) + " -> " + target)
 
 
+def check_progress(text, path):
+    # 显式版本区分旧任务和新格式，避免更新模板破坏存量记录。
+    if not re.search(r"(?m)^- +progress_schema *:", text):
+        return
+    fields = {}
+    keys = "progress_schema module parent priority owner status summary blocker updated".split()
+    for key, value in re.findall(r"(?m)^- +([a-z_]+) *: *(.*)$", text):
+        if key in keys:
+            if key in fields:
+                raise ValueError(f"{path} 重复进度字段 {key}")
+            fields[key] = value.strip().strip(chr(96))
+    for key in keys:
+        value = fields.get(key, "")
+        if not value or (value.startswith("<") and value.endswith(">")):
+            raise ValueError(f"{path} 请填写进度字段 {key}")
+    if fields["progress_schema"] != "1":
+        raise ValueError(f"{path} 未知 progress_schema")
+    if fields["priority"] not in ("P0", "P1", "P2", "P3"):
+        raise ValueError(f"{path} 非法 priority")
+    if fields["parent"] == path.stem:
+        raise ValueError(f"{path} parent 不能指向自身")
+    if (fields["status"] == "blocked") == (fields["blocker"] == "无"):
+        raise ValueError(f"{path} blocker 与 status 不一致")
+    try:
+        if date.fromisoformat(fields["updated"]).isoformat() != fields["updated"]:
+            raise ValueError()
+    except ValueError:
+        raise ValueError(f"{path} updated 应为 YYYY-MM-DD") from None
+
+
 def task_statuses(root, directory=".agents/tasks"):
     tasks = safe_path(root, directory)
     result = {}
@@ -146,6 +177,7 @@ def task_statuses(root, directory=".agents/tasks"):
         if path.name == "README.md" or path.name.startswith("TEMPLATE"):
             continue
         text = readable_text(path).split("\n## ", 1)[0]
+        check_progress(text, path.relative_to(root))
         # 只读取任务头部字段；正文示例或检查输出中的 status 不是任务状态。
         statuses = re.findall(r"(?m)^\s*(?:-\s*)?status\s*:\s*([^\n]*)$", text)
         if len(statuses) > 1:

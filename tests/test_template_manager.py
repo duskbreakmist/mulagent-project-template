@@ -128,6 +128,7 @@ class TemplateManagerTests(unittest.TestCase):
               "- default_collaboration_mode: serial\n")
         task = (project / ".agents/tasks/TEMPLATE-lite.md").read_text(encoding="utf-8")
         task = (task.replace("<TASK-ID>", "DEV001").replace("<标题>", "规范化标签")
+                .replace("<模块名>", "标签").replace("<当前进展或下一步>", "实现规范化")
                 .replace("<agent-id>", "workflow-fixture").replace("YYYY-MM-DD", "2026-10-11")
                 .replace("- status: todo", "- status: in_progress", 1)
                 .replace("- assignment: proposed", "- assignment: accepted", 1)
@@ -187,6 +188,7 @@ class LabelTests(unittest.TestCase):
         self.assertIn(b"Ran 3 tests", passed.stderr)
         self.assertEqual(0, execute("-m", "py_compile", "app.py").returncode)
         task = task.replace("- status: in_progress", "- status: done", 1)
+        task = task.replace("summary: 实现规范化", "summary: 标签测试和语法检查通过")
         task += "\n## 示例验收结果\n\n业务测试3项通过，语法检查通过；记录过失败与修复。"
         task += "单fixture核对代码／测试／契约，不声称独立AI审查或产品上线。\n"
         write(".agents/tasks/DEV001.md", task)

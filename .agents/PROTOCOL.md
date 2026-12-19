@@ -9,6 +9,8 @@
 5. 跨仓库、跨环境或有相近候选时，首次写入目标前核对环境、仓库根、版本与可区分的入口。存在不符或歧义时先只读核对，确认目标后再写入。做法见[记录指南](guides/records.md#任务约束与交付对象)。
 6. 未实际接受的委派保持 proposed，本人确认且依赖满足后才进入 accepted / in_progress。正常单人完成用 task 收尾；中断有剩余／责任转移／跨 Agent 接力才需独立 handoff。
 
+任务 owner 按[任务进度](guides/records.md#任务进度)在工作中维护任务头。多人任务由 owner 汇总 worker 的消息，只有一个写者。不另写汇总百分比。
+
 ## 所有权与状态
 
 - 项目共享负责人、授权与工程默认记在 [coordination.md](coordination.md)；同一共享文件一次一个实际写者，任务 integrator 可以不同，写入范围要明确。
