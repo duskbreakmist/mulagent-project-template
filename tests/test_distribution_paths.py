@@ -40,7 +40,7 @@ class DistributionPathTests(unittest.TestCase):
         for module in MODULES:
             self.assertEqual(module.path_key("AGENTS.md"), module.path_key("agents.md"))
             for name in ("readme.md", "Agents_List.md", ".AGENTS/coordination.md",
-                         ".AGENTS/tasks/REAL001.md", "RESULTS/run/report.md"):
+                         ".AGENTS/progress.json", ".AGENTS/tasks/REAL001.md", "RESULTS/run/report.md"):
                 with self.subTest(module=module.__name__, name=name):
                     self.assertTrue(module.protected(name))
             for name in ("AGENTS.md", ".agents/tasks/TEMPLATE-lite.md", "docs/template-usage.md"):

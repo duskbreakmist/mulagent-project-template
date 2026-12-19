@@ -331,6 +331,11 @@ class ProjectTemplateTests(unittest.TestCase):
         self.assertEqual(0, self.run_check("--maintenance").returncode)
         (base / "CURRENT.md").write_text("# 维护\n[坏链接](missing.md)\n", encoding="utf-8")
         self.assertEqual(1, self.run_check("--maintenance").returncode)
+        task.write_text("# AUDIT\n- status: blocked\n", encoding="utf-8")
+        (base / "CURRENT.md").write_text("# 维护\n", encoding="utf-8")
+        self.assertEqual(1, self.run_check("--maintenance").returncode)
+        (base / "CURRENT.md").write_text("# 维护\n- [AUDIT](tasks/AUDIT.md)\n", encoding="utf-8")
+        self.assertEqual(0, self.run_check("--maintenance").returncode)
 
     def test_maintenance_rejects_real_state_while_business_check_allows_it(self):
         self.maintenance_fixture()
@@ -348,6 +353,17 @@ class ProjectTemplateTests(unittest.TestCase):
         (self.root / ".agents/tasks/REAL001.md").write_text("# 真实任务\n- status: done\n", encoding="utf-8")
         self.assertEqual(0, self.run_check().returncode)
         self.assertEqual(1, self.run_check("--maintenance").returncode)
+        (self.root / ".agents/tasks/REAL001.md").unlink()
+        for leak in ("docs/history/CURRENT-2026-10.md", "results/BOOT001/report.md", ".agents/progress.json"):
+            with self.subTest(leak=leak):
+                path = self.root / leak
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('{"modules":[]}\n' if leak.endswith(".json") else "# 记录\n", encoding="utf-8")
+                self.assertEqual(0, self.run_check().returncode)
+                self.assertEqual(1, self.run_check("--maintenance").returncode)
+                path.unlink()
+                if leak.startswith("results/"):
+                    path.parent.rmdir()
 
     def test_manifest_rejects_runtime_records_aliases_and_case_collisions(self):
         manifest = self.root / ".agents/template_manifest.json"

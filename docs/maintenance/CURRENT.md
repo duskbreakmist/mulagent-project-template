@@ -1,6 +1,10 @@
 # 母模板维护记录
 
-写入前先 git status 确认 HEAD 与共享文件未变；提交只 add 自己改动的文件，不用 git add .。职责见 [COORDINATION](COORDINATION.md)，旧摘要保留在 [维护历史](history/CURRENT-2026-10.md)。
+写入前先 git status 确认 HEAD 与共享文件未变；提交只 add 自己改动的文件，不用 git add .。职责见 [COORDINATION](COORDINATION.md)，旧摘要保留在 [12 月历史](history/CURRENT-2026-12.md)、[11 月历史](history/CURRENT-2026-11.md) 与 [10 月历史](history/CURRENT-2026-10.md)。
+
+## 审查十项问题修复与边界收敛（已完成）
+
+2026-12-20 [TPL012-AGY](tasks/TPL012-AGY.md) / agy-audit-20261220。修复 `template_readme.md` 断表与字段计数，清理分发文档历史单轮语态及源工程／个人路径残留；将根 `docs/history` 与 `results` 中的维护产物归位至 `docs/maintenance/` 并扩展全运行目录空骨架防线；统一检查器与看板的任务解析、跨任务父链循环校验和 `.agents/progress.json` 保护；将已停止的 `BOOT002-ZCODE` 归为 `cancelled` 并刷新 `COORDINATION.md`。Windows／Python 3.13.8 通过 145 项全量回归与 35 项维护检查。旧摘要见 [12 月历史](history/CURRENT-2026-12.md)。
 
 ## 便携命令与看板组件（已完成）
 
@@ -9,10 +13,6 @@
 ## 任务进度字段（已完成）
 
 2026-12-19 [TPL010-CODEX](tasks/TPL010-CODEX.md) / codex-progress。两种任务模板和检查器共用版本 1 进度约定，独立看板按叶任务汇总。Windows Python 3.13.8 首跑 132/134，修复后定向复跑 4 项通过，35 项分发检查通过。旧摘要见 [11 月历史](history/CURRENT-2026-11.md)。
-
-## 明确需求文件和交付物入口（已完成）
-
-2026-12-07 [TPL009-CODEX](tasks/TPL009-CODEX.md) / codex-template-20261207。业务 README 明示需求和正式交付位置，任务记录和完成回复指向实际文件。独立新装与更新保留业务资料的演练通过，Windows／Python 3.13.8 通过 132 项回归和 35 项分发检查。
 
 ## 后续验收
 

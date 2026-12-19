@@ -32,10 +32,10 @@ def version(raw):
 def tasks(folder, errors):
     items = {}
     for file in sorted(folder.glob("*.md")):
-        if file.stem.lower() in ("readme", "template", "template-lite"):
+        if file.stem.lower() == "readme" or file.stem.lower().startswith("template"):
             continue
         try:
-            head = re.split(r"(?m)^##\s", file.read_text(encoding="utf-8-sig"), maxsplit=1)[0]
+            head = re.split(r"(?m)^ {0,3}##[ \t]", file.read_text(encoding="utf-8-sig"), maxsplit=1)[0]
         except (OSError, UnicodeError) as exc:
             errors.append(f"{file.name} · {exc}")
             continue
@@ -49,7 +49,7 @@ def tasks(folder, errors):
                 "module status priority owner updated parent blocker summary".split()}
         task.update(id=file.stem, file=str(file),
                     title=title[1].removeprefix(file.stem).strip() if title else file.stem)
-        task["parent"] = task["parent"].split("]")[0].lstrip("[").removesuffix(".md")
+        task["parent"] = task["parent"].split("]")[0].lstrip("[").removesuffix(".md").strip()
         if task["blocker"] == "无":
             task["blocker"] = ""
         items[file.stem] = task

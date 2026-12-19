@@ -49,7 +49,7 @@ def path_key(name):
 
 def protected(name):
     name = path_key(name)
-    if name in {seed.casefold() for seed in SEEDS}:
+    if name in {seed.casefold() for seed in SEEDS} or name == ".agents/progress.json":
         return True
     parent = PurePosixPath(name).parent.as_posix()
     for directory in RUNTIME_DIRS:
@@ -140,10 +140,17 @@ def check_links(root, path, text):
             raise ValueError("断链: " + str(path.relative_to(root)) + " -> " + target)
 
 
-def check_progress(text, path):
+def normalize_parent(value):
+    # 与看板一致，兼容纯任务 ID 与同目录 Markdown 链接写法。
+    return value.split("]")[0].lstrip("[").removesuffix(".md").strip()
+
+
+def check_progress(text, path, in_subdir=False):
     # 显式版本区分旧任务和新格式，避免更新模板破坏存量记录。
     if not re.search(r"(?m)^- +progress_schema *:", text):
-        return
+        return None
+    if in_subdir:
+        raise ValueError(f"{path} 必须直接放在任务目录下")
     fields = {}
     keys = "progress_schema module parent priority owner status summary blocker updated".split()
     for key, value in re.findall(r"(?m)^- +([a-z_]+) *: *(.*)$", text):
@@ -159,8 +166,9 @@ def check_progress(text, path):
         raise ValueError(f"{path} 未知 progress_schema")
     if fields["priority"] not in ("P0", "P1", "P2", "P3"):
         raise ValueError(f"{path} 非法 priority")
-    if fields["parent"] == path.stem:
-        raise ValueError(f"{path} parent 不能指向自身")
+    parent = normalize_parent(fields["parent"])
+    if not parent or parent == path.stem:
+        raise ValueError(f"{path} parent 不能指向自身或为空")
     if (fields["status"] == "blocked") == (fields["blocker"] == "无"):
         raise ValueError(f"{path} blocker 与 status 不一致")
     try:
@@ -168,27 +176,49 @@ def check_progress(text, path):
             raise ValueError()
     except ValueError:
         raise ValueError(f"{path} updated 应为 YYYY-MM-DD") from None
+    return parent
 
 
 def task_statuses(root, directory=".agents/tasks"):
     tasks = safe_path(root, directory)
     result = {}
-    for path in tasks.rglob("*.md"):
-        safe_path(root, path.relative_to(root))
-        if path.name == "README.md" or path.name.startswith("TEMPLATE"):
+    parents = {}
+    for path in sorted(tasks.rglob("*.md")):
+        rel = path.relative_to(root)
+        safe_path(root, rel)
+        if path.stem.lower() == "readme" or path.stem.lower().startswith("template"):
             continue
-        text = readable_text(path).split("\n## ", 1)[0]
-        check_progress(text, path.relative_to(root))
+        text = re.split(r"(?m)^ {0,3}##[ \t]", readable_text(path), maxsplit=1)[0]
+        parent = check_progress(text, rel, path.parent != tasks)
         # 只读取任务头部字段；正文示例或检查输出中的 status 不是任务状态。
         statuses = re.findall(r"(?m)^\s*(?:-\s*)?status\s*:\s*([^\n]*)$", text)
         if len(statuses) > 1:
-            raise ValueError("重复 status: " + str(path.relative_to(root)))
+            raise ValueError("重复 status: " + str(rel))
         if not statuses:
             continue
         status = statuses[0].split("#", 1)[0].strip().strip("`")
         if status not in TASK_STATUSES:
-            raise ValueError("非法任务 status: " + str(path.relative_to(root)))
+            raise ValueError("非法任务 status: " + str(rel))
         result[path.resolve()] = status
+        if path.parent == tasks:
+            if parent is None:
+                raw_parent = re.findall(r"(?m)^- +parent *: *(.*)$", text)
+                parent = normalize_parent(raw_parent[0].strip().strip("`")) if raw_parent else "无"
+                no_parent = ("", "无", "-", "none")
+            else:
+                no_parent = ("无",)
+            parents[path.stem] = (rel, "" if parent in no_parent else parent)
+    for stem, (rel, parent) in parents.items():
+        if not parent:
+            continue
+        if parent not in parents:
+            raise ValueError(f"{rel} 缺少父任务 {parent}")
+        node, seen = stem, set()
+        while node:
+            if node in seen:
+                raise ValueError(f"{rel} 父任务循环")
+            seen.add(node)
+            node = parents[node][1]
     return result
 
 
@@ -299,10 +329,18 @@ def check_maintenance_seeds(root):
         content = readable_text(safe_path(root, name)).encode("utf-8")
         if hashlib.sha256(content).hexdigest() != expected:
             raise ValueError("母模板分发种子发生变化，请核对空状态及基准: " + name)
-    allowed = {"README.md", "TEMPLATE.md", "TEMPLATE-lite.md"}
-    if any(path.name not in allowed or not path.is_file()
-           for path in safe_path(root, ".agents/tasks").iterdir()):
-        raise ValueError("母模板根任务目录不能保存实际维护任务")
+    if safe_path(root, ".agents/progress.json").exists():
+        raise ValueError("母模板根目录不能保存业务 progress.json")
+    # 除默认忽略的 scratch 外，所有根运行目录只保留说明和格式模板，防止维护记录混入骨架。
+    for directory in sorted(RUNTIME_DIRS - {".agents/scratch"}):
+        folder = safe_path(root, directory)
+        if not folder.exists():
+            continue
+        for path in folder.iterdir():
+            rel = f"{directory}/{path.name}"
+            if not path.is_file() or not (
+                    path.name == "README.md" or (path.name.startswith("TEMPLATE") and path.suffix == ".md")):
+                raise ValueError("母模板根运行目录不能保存实际记录: " + rel)
 
 
 def check_sidecar(root):
@@ -415,11 +453,25 @@ def validate(root, maintenance=False):
         for name in ("README.md", "CURRENT.md", "COORDINATION.md"):
             path = safe_path(root, "docs/maintenance/" + name)
             check_links(root, path, readable_text(path))
-        for directory in ("tasks", "runs", "history"):
-            for path in safe_path(root, "docs/maintenance/" + directory).rglob("*.md"):
-                safe_path(root, path.relative_to(root))
-                check_links(root, path, readable_text(path))
-        task_statuses(root, "docs/maintenance/tasks")
+        for directory in ("tasks", "runs", "history", "results", "reviews"):
+            folder = safe_path(root, "docs/maintenance/" + directory)
+            if folder.is_dir():
+                for path in folder.rglob("*.md"):
+                    safe_path(root, path.relative_to(root))
+                    check_links(root, path, readable_text(path))
+        maint_statuses = task_statuses(root, "docs/maintenance/tasks")
+        maint_current = safe_path(root, "docs/maintenance/CURRENT.md")
+        maint_prose = prose_only(readable_text(maint_current))
+        linked_maint = set()
+        for match in re.finditer(r"\]\(", maint_prose):
+            target = urlsplit(destination(maint_prose, match.end()))
+            if not (target.scheme or target.netloc) and target.path:
+                linked_maint.add(safe_path(root, maint_current.parent / unquote(target.path)).resolve())
+        missing_maint = sorted(task for task, status in maint_statuses.items()
+                               if status in ACTIVE_STATUSES and task not in linked_maint)
+        if missing_maint:
+            names = "、".join(str(task.relative_to(root)) for task in missing_maint)
+            raise ValueError(f"docs/maintenance/CURRENT.md: 活跃维护任务缺少入口 {names}")
     return len(required)
 
 

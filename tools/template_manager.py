@@ -131,7 +131,7 @@ def safe_path(root, name):
 
 def protected(name):
     name = path_key(name)
-    if name in {seed.casefold() for seed in SEEDS}:
+    if name in {seed.casefold() for seed in SEEDS} or name == ".agents/progress.json":
         return True
     parent = PurePosixPath(name).parent.as_posix()
     for directory in RUNTIME_DIRS:

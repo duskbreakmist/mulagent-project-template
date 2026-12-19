@@ -26,7 +26,7 @@
 - 安装位置跟随启动器。项目数据保留在各自工程，业务工程读取 .agents/tasks，母仓库读取 docs/maintenance/tasks。每 3 秒刷新，搜索、任务树、任务看板、负责人和最近更新共用任务头。维护规则见[维护说明](../../docs/maintenance/README.md)。
 - [进度字段](../../.agents/guides/records.md#任务进度)驱动统计。仅统计未取消的叶任务，done 算完成。自动统计显示同模块最新日期的叶任务摘要，同一天按 ID 排序取最后一项。历史任务缺少模块时归入历史维护或未分类。
 - 默认目录列表见 [projects.example.json](../../config/projects.example.json)，相对路径以安装根为准。首次写入产生 config/projects.json，保存登记与个人估算，Git 忽略个人文件。工具下载的工作副本放入 config/cache，结束后清理。Python、浏览器和 Git 自身缓存由各自环境决定。
-- 本地模块可在网页编辑，工程可用 .agents/progress.json（母模板用 docs/maintenance/progress.json）提供只读估算，例如 `{"modules":[{"name":"导出","progress":40,"summary":"验收中","tasks":["TASK-001"]}]}`。工程估算优先于本地估算，实际任务计数始终独立。看板不会代替 Agent 修改源任务。
+- 日常自动统计无需额外配置文件。本地估算可在网页编辑；若工程需随仓库共享只读估算，可按需放置 `.agents/progress.json`（母模板用 `docs/maintenance/progress.json`），例如 `{"modules":[{"name":"导出","progress":40,"summary":"验收中","tasks":["TASK-001"]}]}`。工程估算优先于本地估算且受模板更新保护，实际叶任务计数始终独立。看板不会代替 Agent 修改源任务。
 - 迁移旧独立版时，停止旧服务，备份两份登记表，将旧 projects 数组中的项目合并到 config/projects.json。将旧相对路径按旧服务目录解析为绝对路径，保留新配置中指向当前安装的点号条目。备份后再卸载或移动安装目录，业务路径改变时重新登记。
 - 仅监听本机 127.0.0.1，默认端口 8765。重复调用复用本安装的服务。仅用于可信本机环境，同机其他进程可能访问项目资料。写入冲突时重新载入，确认没有写入进程后才处理异常残留的 config/projects.tmp。
 

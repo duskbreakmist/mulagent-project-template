@@ -4,7 +4,7 @@
 
 ## 写到哪里
 
-在主协作目录新增 .agents/feedback/<agent-id>/YYYY-MM-DD-<简短主题>.md，格式参考 [TEMPLATE.md](TEMPLATE.md)。例如 .agents/feedback/wb/2026-10-01-too-many-startup-reads.md。同工具并发实例使用不同 ID；同名文件已存在时另取名字，不覆盖。
+在主协作目录新增 .agents/feedback/<agent-id>/YYYY-MM-DD-<简短主题>.md，格式参考 [TEMPLATE.md](TEMPLATE.md)。例如 .agents/feedback/agent-1/2026-12-01-too-many-startup-reads.md。同工具并发实例使用不同 ID；同名文件已存在时另取名字，不覆盖。
 
 每人只写自己的文件，不多人追加一个意见总表。在当前用户授权的工程内，模板允许新增本人反馈，无需先等待 integrator 批准。没有主目录写入权限时先保存在本人工作树中并注明“待汇入主目录”，不自行建立另一份实时反馈总表。
 

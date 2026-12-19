@@ -85,16 +85,19 @@ python tools/check_template.py --root .
 | [.agents/guides/records.md](.agents/guides/records.md) | 精简路径、摘要窗口、归档和标识 | 记录变重／交接／整理时 |
 | [.agents/messages/](.agents/messages/README.md) | 按任务和作者保存请求、回复、接收确认 | 真正需要讨论时 |
 | [.agents/handoffs/](.agents/handoffs/README.md) | 已完成、剩余、失败、证据、下一步 | 暂停、交付或接手时 |
-
 | [.agents/feedback/](.agents/feedback/README.md) | 模板使用意见与各作者独立评审 | 遇到问题／改进模板时；无反馈不必读 |
 | [.agents/guides/git.md](.agents/guides/git.md) | 仓库配置、worktree 与整合细节 | 首次配置／并行／提交时 |
 | [docs/CURRENT.md](docs/CURRENT.md) | 活跃入口与最近 3 个完成摘要 | 汇总／接手时 |
 | [docs/history/](docs/history/README.md) | 旧摘要原文与登记历史，不是活跃状态 | 回查历史时 |
+| [docs/template-usage.md](docs/template-usage.md) | 安装、更新、版本切换与冲突恢复 | 安装／升级／迁移时 |
+| [docs/sidecar.md](docs/sidecar.md) | 可选旁路安装、双仓库边界与重绑恢复 | 使用旁路模式时 |
+| [results/README.md](results/README.md) | 独立对照候选目录与比较结果约定 | 启用独立对照模式时 |
 | [.agents/template_manifest.json](.agents/template_manifest.json) | 静态模板组成和版本，不存实时进度 | 检查工具或模板维护者 |
+| [tools/template_manager.py](tools/template_manager.py) | 模板初始化、基线合并与旁路绑定工具 | 安装／更新模板时 |
 | [tools/check_template.py](tools/check_template.py) | 可选只读完整性检查 | 首次复制／怀疑漏文件时 |
 | template_readme.md | 分发的模板使用须知，和业务README分开 | 安装／维护时，不要求每轮读 |
 
-任务、消息、交接和反馈的格式模板不是实际任务，只在需要创建时读。单人串行用 [TEMPLATE-lite.md](.agents/tasks/TEMPLATE-lite.md)：9 个字段保留模式来源，比完整模板少；owner 兼任 task integrator，正常完成不强制独立 handoff。多人／复杂依赖／对照使用完整模板并按需填写，不用全填无用占位。
+任务、消息、交接和反馈的格式模板不是实际任务，只在需要创建时读。单人串行用 [TEMPLATE-lite.md](.agents/tasks/TEMPLATE-lite.md)：15 个头部字段（含统一进度字段与模式来源），比完整模板精简；owner 兼任 task integrator，正常完成直接在 task 收尾，无需另建独立 handoff。多人／复杂依赖／对照使用完整模板并按需填写，不用全填无用占位。
 
 登记仅在身份／能力变化时更新，协调仅在职责／授权／默认模式变化时更新。普通收尾在 task 更新状态和验收结果，按需移动索引入口、更新 CURRENT 短摘要。
 
@@ -128,7 +131,7 @@ worktree 隔离工作文件和索引，但其中的 tasks 是分支快照。通�
 
 协调记录初始 vacant，不预置整合者或备用授权。已有用户指定／预授权可以直接接班；缺少授权、旧执行者仍可能写入时先协调。额度耗尽者可能无法写最后交接，依赖此前检查点与 Git 恢复，不以默认 24 小时或缺继任建议阻断已完成任务。
 
-工具加载指南单独按需读取，维护核查日期和一手来源。模板作者所在工程的 WorkBuddy 自报或可选邮箱能力不能当作新工程已验证事实；需要时合并 Claude／Gemini 兼容配置，不复制完整规则形成第二份真相源。
+工具加载指南单独按需读取，维护核查日期和一手来源。个别客户端的自报加载行为或可选外部通信扩展不能当作新工程已验证事实；需要时合并 Claude／Gemini 兼容配置，不复制完整规则形成第二份真相源。
 
 ## 5. 使用注意事项
 

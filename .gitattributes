@@ -5,7 +5,6 @@
 .gitignore text eol=lf
 .gitattributes text eol=lf
 *.blend binary
-*.moc3 binary
 *.psd binary
 *.fbx binary
 *.png binary

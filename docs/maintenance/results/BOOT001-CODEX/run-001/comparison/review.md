@@ -42,4 +42,4 @@
 
 若目标是“用这套规则让我们持续开发这套模板”，现在已经可以实施，本轮调查就是一次应用。若目标是“让它自己持续改进”，建议先限定一个维护任务，接入一个真实前台 AI 适配器和独立测试执行器，在隔离 worktree 中实测：开发提交→核验真实 revision→运行测试→失败反馈→修复新提交→重新测试→成功后停止。无需先建设整个平台，也不把人对目标与权限的决定算成项目自动能力。
 
-本轮正式产出：[公共输入](../input.md)、[主实例首稿](../codex-main/report.md)、[audit-a 首稿](../audit-a/report.md)、[audit-b 首稿](../audit-b/report.md)、[维护任务](../../../../docs/maintenance/tasks/BOOT001-CODEX.md)。其他同时出现的维护 task 和 results 目录不在本轮参与者与比较范围，未读其候选、未纳入提交。
+本轮正式产出：[公共输入](../input.md)、[主实例首稿](../codex-main/report.md)、[audit-a 首稿](../audit-a/report.md)、[audit-b 首稿](../audit-b/report.md)、[维护任务](../../../../tasks/BOOT001-CODEX.md)。其他同时出现的维护 task 和 results 目录不在本轮参与者与比较范围，未读其候选、未纳入提交。

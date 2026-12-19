@@ -12,10 +12,10 @@
 
 ## 打开收件箱
 
-本机须有 Python 3.9+（当前测试环境可用）。使用 [start_agent_relay.cmd](../../tools/start_agent_relay.cmd) 时，必须传入业务主目录，例如 start_agent_relay.cmd "H:/Project/my-project"；保持启动终端开着。或在 PowerShell 运行：
+本机须有 Python 3.9+。在业务工程根目录外放置模板工具仓库（例如同级目录 `../agent-template-tools`）；使用 [start_agent_relay.cmd](../../tools/start_agent_relay.cmd) 时，必须显式传入业务主目录，例如 `..\agent-template-tools\tools\start_agent_relay.cmd "."`；保持启动终端开启。或在业务工程根目录的 PowerShell 运行：
 
 ```powershell
-python H:\Project\agent-project-template\tools\agent_relay.py --root "H:\Project\my-project" serve
+python ../agent-template-tools/tools/agent_relay.py --root . serve
 ```
 
 默认仅监听 127.0.0.1，使用系统分配的空闲端口。启动后自动打开浏览器，完整 URL 含本次会话令牌。若浏览器没有打开，将终端显示的完整地址复制到浏览器。关闭终端／Ctrl+C 停止服务，重启后须使用新地址。
@@ -33,9 +33,9 @@ python H:\Project\agent-project-template\tools\agent_relay.py --root "H:\Project
 以下仅是演示命令，不意味着向 WorkBuddy 分配了 RELAY001；实际使用须替换为已授权的任务 ID。工具要求 task 文件已存在，交接／额度通知还要求发送者自己的交接文件已存在。
 
 ```powershell
-python H:\Project\agent-project-template\tools\agent_relay.py --root "H:\Project\my-project" send --from gpt-relay --to wb --task RELAY001 --kind handoff --body "已停止编辑。请先读取交接文件和当前 task，核对范围后回复是否接手。"
-python H:\Project\agent-project-template\tools\agent_relay.py --root "H:\Project\my-project" inbox --agent wb
-python H:\Project\agent-project-template\tools\agent_relay.py --root "H:\Project\my-project" ack --agent wb --id 1
+python ../agent-template-tools/tools/agent_relay.py --root . send --from agent-1 --to agent-2 --task DEV001 --kind handoff --body "已停止编辑。请先读取交接文件和当前 task，核对范围后回复是否接手。"
+python ../agent-template-tools/tools/agent_relay.py --root . inbox --agent agent-2
+python ../agent-template-tools/tools/agent_relay.py --root . ack --agent agent-2 --id 1
 ```
 
 消息类型 message 表示一般提醒，handoff 表示移交提议，quota 表示额度相关提醒；三者都不改变正式任务。接收者核对 Git 状态、原执行者已停止，再写自己的正式确认，由 integrator 更新 owner。
@@ -55,7 +55,7 @@ python H:\Project\agent-project-template\tools\agent_relay.py --root "H:\Project
 | ZCode | [官方 MCP 配置文档](https://zcode.z.ai/cn/docs/mcp-services) | 100M 配额余额查询、会话自动启动接口、本机实际产品版本 |
 | DeepSeek Harness | [官方源码入口](https://github.com/deepseek-ai/deepseek-harness) | 用户实际安装形态、额度查询与调度插件接口、6 元余额与 Flash 配置 |
 
-用户自述的 Plus、3000 积分、6 元、100M token 采用不同计量，不能直接相加、转换为统一余额或据此认定哪个模型适合所有任务。本工具不读取账户，不验证赠送额度，不使用 API Key。
+不同客户端的订阅档位、积分、金额或 token 配额采用不同计量单位，不能直接相加、换算为统一余额或据此认定哪个模型适合所有任务。本工具不读取账户、不查询额度，也不使用 API Key。
 
 全自动轮换需要常驻程序和各客户端适配器：额度状态来源（接口或事件）→任务检查点→停止／确认原执行者→选择有额度的接手方→实际启动接口→失败回退。可自己编写辅助软件，不必购买第三方软件。只在有接口时查额度；其他客户端未验证前标为 unknown，不能当作零额度或无限额度。没有额度事件的客户端可低频查询；不需要靠模型不停询问。
 
@@ -67,7 +67,7 @@ python H:\Project\agent-project-template\tools\agent_relay.py --root "H:\Project
 
 ```powershell
 python -m PyInstaller --onefile --name agent-relay tools/agent_relay.py
-.\dist\agent-relay.exe --root "H:\Project\my-project" serve
+.\dist\agent-relay.exe --root "../my-project" serve
 ```
 
 EXE 打包不会增加唤醒 Agent 或查询余额的能力。启动器／命令行均只是调用同一套本地队列逻辑。数据库与 Agent ID 是本机协作标签，不是密码学认证；有主目录访问权限的程序可自报 ID。网页接口的随机令牌防止普通跨网页访问，不提供远程共享或账户权限管理。

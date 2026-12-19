@@ -1,18 +1,18 @@
 # 母模板维护协调
 
-- shared_integrator: codex-sidecar-20261021
-- selection_source: 用户2026-10-21授权当前实例实现可选旁路安装
+- shared_integrator: agy-audit-20261220
+- selection_source: 用户 2026-12-20 指令修复审查发现的 10 项问题
 - state: active
 - default_collaboration_mode: unset
-- default_mode_source: unset（本次串行实现不构成全工程默认）
+- default_mode_source: unset（单次串行维护不构成全工程默认）
 - backup_authorization: 无
-- previous_integrator: codex-audit-20261013
+- previous_integrator: codex-portable（TPL011-CODEX；此前协调文件停留在 codex-sidecar-20261021）
 - last_handoff: 无
-- updated: 2026-10-21
+- updated: 2026-12-20
 
 ## 共享写入范围
 
-本轮范围见 [SIDECAR001-CODEX](tasks/SIDECAR001-CODEX.md)：安装器、检查器、回归和旁路使用说明。用户2026-10-21随后明确要求“推送”，授权将本轮实现及必要维护记录正常推送既有origin/main；不移动标签。此前维护与上传事实保留在 [DOC006-CODEX](tasks/DOC006-CODEX.md)、[UPDATE001-CODEX](tasks/UPDATE001-CODEX.md) 和 [AUDIT001-CODEX](tasks/AUDIT001-CODEX.md)。
+当前维护范围见 [TPL012-AGY](tasks/TPL012-AGY.md)：修复分发文档断表与过时字段数、清理历史单轮语态与源工程／个人路径残留、将根骨架维护产物归位至 `docs/maintenance/`、对齐检查器与看板的任务头／父链校验及空骨架防线。本轮仅本地提交，不推送远端、不移动既有标签。前序便携命令、进度字段、交付入口与旁路安装事实分别保留在 [TPL011-CODEX](tasks/TPL011-CODEX.md)、[TPL010-CODEX](tasks/TPL010-CODEX.md)、[TPL009-CODEX](tasks/TPL009-CODEX.md) 和 [SIDECAR001-CODEX](tasks/SIDECAR001-CODEX.md)。
 同一共享文件由实际整合者串行写入，worker 只写已接受 scope。active 表示当前职责，不表示进程在线、后台监控或自动调度；文件本身不是锁，也不自动通知其他客户端。
 
 ## 维护与分发

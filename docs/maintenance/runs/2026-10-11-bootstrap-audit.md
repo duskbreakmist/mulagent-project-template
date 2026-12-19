@@ -21,7 +21,7 @@
 | [BOOT002-ZCODE](../tasks/BOOT002-ZCODE.md) | 只有 task 与公共输入，4 个预期候选及汇总未交付 | missing：用户答“已经停止，按缺失记录”；仅保存已有残稿，不计入结论 | 不因参与者列表推断 ZCode 子会话／Claude CLI 实际完成或在线；源任务按缺失交付保留 blocked |
 
 两组均声明源码基线 `8d2645f80f43df4932515f5b6650a05e53410f5b`；整合入口为 `b13a84f`。实际内容和验证强度决定采信，模型品牌、篇幅和赞同人数不作为正确性标准。
-外部候选／公共输入共 6 份文件的原始字节 SHA-256 保存在[接收快照](../../../results/BOOT004-INTEGRATE/received-files.json)，提交前再次核对；来源 task 的接收注记另行记录。
+外部候选／公共输入共 6 份文件的原始字节 SHA-256 保存在[接收快照](../results/BOOT004-INTEGRATE/received-files.json)，提交前再次核对；来源 task 的接收注记另行记录。（2026-12-20 TPL012-AGY 将该组维护审计目录自根 `results/` 归位至 `docs/maintenance/results/`，6 份接收文件字节不变。）
 
 ## 统一判断
 
@@ -69,10 +69,10 @@
 
 ## 验证与保存
 
-整合阶段新增隔离复现：[verify_claims.py](../../../results/BOOT004-INTEGRATE/verify_claims.py) 与 [UTF-8 原始结果](../../../results/BOOT004-INTEGRATE/verification.json)。固定源码基线运行，沙箱外隔离执行获自动审核允许；复现不改生产代码／配置，两次执行均成功，第二次仅改证据保存以修复 PowerShell 中文编码。
+整合阶段新增隔离复现：[verify_claims.py](../results/BOOT004-INTEGRATE/verify_claims.py) 与 [UTF-8 原始结果](../results/BOOT004-INTEGRATE/verification.json)。固定源码基线运行，沙箱外隔离执行获自动审核允许；复现不改生产代码／配置，两次执行均成功，第二次仅改证据保存以修复 PowerShell 中文编码。
 
 实测：正常检查 33 项；缩减清单 31 项仍通过；无安装状态／manager 语法无效仍通过；移动后协调根失效仍通过；相同相对 source 的 update 因调用 cwd 不同出现退出 0／1。
 
 BOOT001 的 75 项完整 unittest 已在前阶段通过；WB 的超时与删除钩子错误按其环境事实保留，不据此判项目断言失败。本整合阶段不重复完整代码回归；交付前模板检查33项、12份Markdown本地链接、1份复现Python语法与证据关键字段、Git diff 检查通过。本轮无真实外部模型、跨操作系统、新远端 CI 或发布验收。
 
-原始候选：[Codex 汇总](../../../results/BOOT001-CODEX/run-001/comparison/review.md)、[WB 汇总](../../../results/BOOT003-WB/run-001/comparison/review.md)、[WB 工具链](../../../results/BOOT003-WB/run-001/wb-audit-toolchain/judge.md)、[WB 协议](../../../results/BOOT003-WB/run-001/wb-audit-protocol/judge.md)、[WB 实证](../../../results/BOOT003-WB/run-001/wb-audit-evidence/judge.md)、[ZCode 已有公共输入](../../../results/BOOT002-ZCODE/run-001/input.md)。保留原稿中的原始任务号、强结论和时间语境，以上纠正只属于整合者判断。
+原始候选：[Codex 汇总](../results/BOOT001-CODEX/run-001/comparison/review.md)、[WB 汇总](../results/BOOT003-WB/run-001/comparison/review.md)、[WB 工具链](../results/BOOT003-WB/run-001/wb-audit-toolchain/judge.md)、[WB 协议](../results/BOOT003-WB/run-001/wb-audit-protocol/judge.md)、[WB 实证](../results/BOOT003-WB/run-001/wb-audit-evidence/judge.md)、[ZCode 已有公共输入](../results/BOOT002-ZCODE/run-001/input.md)。保留原稿中的原始任务号、强结论和时间语境，以上纠正只属于整合者判断。

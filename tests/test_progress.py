@@ -33,3 +33,25 @@ class ProgressTest(unittest.TestCase):
     def test_legacy(self):
         self.file.write_text("- status: done", encoding="utf8")
         self.assertEqual(task_statuses(self.root)[self.file], "done")
+
+    def test_parent_cycle_missing_and_subdir_are_rejected(self):
+        template = (Path(__file__).resolve().parents[1] / ".agents/tasks/TEMPLATE-lite.md").read_text(encoding="utf8")
+        base = (template.replace("<模块名>", "测试").replace("<agent-id>", "agent")
+                .replace("<当前进展或下一步>", "待测试").replace("YYYY-MM-DD", "2026-12-20"))
+        t2 = self.folder / "T2.md"
+        self.file.write_text(base.replace("parent: 无", "parent: MISSING"), encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "缺少父任务 MISSING"):
+            task_statuses(self.root)
+        self.file.write_text(base.replace("parent: 无", "parent: [T2](T2.md)"), encoding="utf8")
+        t2.write_text(base, encoding="utf8")
+        self.assertEqual(len(task_statuses(self.root)), 2)
+        t2.write_text(base.replace("parent: 无", "parent: T1"), encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "父任务循环"):
+            task_statuses(self.root)
+        t2.unlink()
+        self.file.write_text(base, encoding="utf8")
+        nested = self.folder / "sub/T3.md"
+        nested.parent.mkdir()
+        nested.write_text(base, encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "必须直接放在任务目录下"):
+            task_statuses(self.root)
