@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s)
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const states={todo:'待办',in_progress:'进行中',blocked:'阻塞',review:'待验收',done:'完成',cancelled:'已取消'}
-const tabs=['模块进度','任务看板','任务树','最近更新','负责人','项目概览']
+const tabs=['模块进度','任务看板','任务树','最近更新','负责人','项目概览','经验与反馈']
 let data={projects:[]}, selected='', tab=5, pending, loading=false
 function pick(){return data.projects.filter(p=>!selected||p.path===selected)}
 function button(label,cmd,on=false,cls=''){
@@ -39,7 +39,7 @@ function render(){
  const rows=all.filter(match)
  $('#heading').textContent=selected?projects[0]?.name||'项目不可用':'项目总览'
  $('#list').innerHTML=button('▦　全部项目','all',!selected)+data.projects.map(p=>button(p.name,'pick:'+p.index,selected===p.path)).join('')
- $('#tabs').innerHTML=[5,0,1,2,3,4].map(i=>button(tabs[i],'tab:'+i,i===tab)).join('')
+ $('#tabs').innerHTML=[5,0,1,2,3,4,6].map(i=>button(tabs[i],'tab:'+i,i===tab)).join('')
  const sum=k=>projects.reduce((n,p)=>n+(p[k]||0),0)
  $('#stats').innerHTML=[['项目',projects.length],['模块',sumModules()],['已完成 / 叶任务',sum('total')?sum('done')+' / '+sum('total'):'—'],['阻塞任务',all.filter(t=>t.status==='blocked').length]].map(([a,b])=>`<article><small>${a}</small><b>${b}</b></article>`).join('')
  function sumModules(){return projects.reduce((n,p)=>n+p.modules.length,0)}
@@ -59,6 +59,20 @@ function render(){
    <small>最近更新　${esc(recent||'—')}</small></div>
    ${blocked.map(t=>`<div class="warn">${esc(t.title)}　${esc(t.blocker)}</div>`).join('')}</section>`
   }
+ } else if(tab===6){
+  const hub=data.hub||{environments:[],playbooks:[],lessons:[],feedbacks:[],signals:[]}
+  const selNames=new Set(projects.map(p=>p.name))
+  const byProj=list=>list.filter(x=>(!selected||selNames.has(x.project))&&match(x))
+  const envs=hub.environments.filter(match), plays=hub.playbooks.filter(match)
+  const lessons=byProj(hub.lessons), fbs=byProj(hub.feedbacks), sigs=byProj(hub.signals)
+  const noteCard=(n,tag)=>`<details><summary><em>${esc(tag)}</em> <strong>${esc(n.title)}</strong> <small>${esc(n.scope||n.project||'')} · ${esc(n.updated||'')}</small></summary><p>${esc(n.summary||'暂无摘要')}</p>${n.headings?.length?`<small>章节：${esc(n.headings.join(' / '))}</small>`:''}<small>${esc(n.file)}</small></details>`
+  html+=`<div class="cards"><section class="panel"><h2>系统与环境档案（本机私有） · ${envs.length}</h2><small>记录机器、OS、SSH/WSL 与本机工具路径，不混入工程经验</small>${envs.map(e=>noteCard(e,'环境')).join('')||'<p><small>暂无档案。可执行 mulagent_template memory init env &lt;名称&gt;</small></p>'}</section>`+
+   `<section class="panel"><h2>跨工程领域手册（技术规律） · ${plays.length}</h2><small>仅沉淀「失败 → 根因 → 已验证解法」的可跨项目复用经验</small>${plays.map(p=>noteCard(p,'领域')).join('')||'<p><small>暂无手册。可执行 mulagent_template memory init playbook &lt;领域&gt;</small></p>'}</section></div>`+
+   `<section class="panel"><h2>单工程经验索引（业务 docs/lessons.md） · ${lessons.length}</h2>${lessons.map(l=>noteCard(l,l.project)).join('')||'<small>已选工程暂无 docs/lessons.md。</small>'}</section>`+
+   `<section class="panel"><div class="line"><h2>跨工程协议反馈与踩坑线索 · ${fbs.length+sigs.length}</h2><small>执行 mulagent_template digest 导出 config/feedback-digest.md 供母模板归纳</small></div>`+
+   fbs.map(f=>`<details><summary><em>正式反馈</em> <strong>${esc(f.title)}</strong> <small>${esc(f.project)} · ${esc(f.author||'')} · ${esc(f.date||'')}</small></summary><p>问题：${esc(f.problem||'—')}</p><p>建议：${esc(f.suggestion||'—')}</p><small>${esc(f.file)}</small></details>`).join('')+
+   sigs.map(s=>`<details><summary><em>${s.kind==='template_note'?'模板备注':'任务 Problems'}</em> <strong>${esc(s.task)}</strong> <small>${esc(s.project)} · ${esc(s.updated||'')}</small></summary><p>${esc(s.summary)}</p><small>${esc(s.file)}</small></details>`).join('')+
+   (fbs.length||sigs.length?'':'<small>暂无跨工程反馈或非空任务 Problems／模板备注。</small>')+`</section>`
  } else if(tab===0){
   for(const p of projects){
    const mods=p.modules.map((m,i)=>({...m,i})).filter(m=>match(m)||(m.stats&&match(m.stats))||match({name:p.name}))

@@ -40,6 +40,8 @@ class PortableTests(unittest.TestCase):
             shutil.copytree(ROOT / folder, home / folder, ignore=shutil.ignore_patterns("__pycache__"))
         (home / "config").mkdir()
         (home / "config/projects.example.json").write_bytes(b'{"projects":[]}')
+        for ex in ("environment.example.md", "playbook.example.md"):
+            shutil.copyfile(ROOT / "config" / ex, home / "config" / ex)
         env = os.environ.copy()
         env["GIT_CEILING_DIRECTORIES"] = str(base)
         for who in ("AUTHOR", "COMMITTER"):
@@ -66,6 +68,13 @@ class PortableTests(unittest.TestCase):
         run(command, "update", "--check")
         run(command, "update")
         run(command, "register")
+        run(command, "memory", "init", "env", "local-host", "--title", "本机环境")
+        run(command, "memory", "init", "playbook", "blender-mmd", "--title", "Blender 经验")
+        self.assertIn("local-host", run(command, "memory", "list", "--kind", "env").decode("utf-8"))
+        self.assertIn("Blender 经验", run(command, "memory", "search", "Blender", "--kind", "playbook").decode("utf-8"))
+        run(command, "digest")
+        self.assertTrue((home / "config/feedback-digest.md").is_file())
+        self.assertFalse(run("git", "status", "--porcelain").strip())
         config = home / "config/projects.json"
         rows = json.loads(config.read_bytes())["projects"]
         self.assertEqual(len(rows), 1)

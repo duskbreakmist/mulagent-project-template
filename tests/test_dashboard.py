@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from components.dashboard import server
+from components.dashboard import memory, server
 
 
 class DashboardTests(unittest.TestCase):
@@ -101,3 +101,54 @@ class DashboardTests(unittest.TestCase):
         server.change(dict(action="remove", index=1, version=server.snapshot()["version"]))
         self.assertTrue((other / ".agents").exists())
         self.assertEqual(len(server.snapshot()["projects"]), 1)
+
+    def test_four_layer_memory_and_digest(self):
+        cfg = server.CONFIG.parent
+        for bad in ("../escape", "a/b", "CON", ""):
+            with self.assertRaises(ValueError):
+                memory.init_note(cfg, "env", bad)
+        env_path = memory.init_note(cfg, "env", "ssh-board", "嵌入式板卡环境")
+        play_path = memory.init_note(cfg, "playbook", "blender-mmd", "Blender MMD 踩坑")
+        self.assertEqual(env_path.parent.name, "environments")
+        self.assertEqual(play_path.parent.name, "playbooks")
+        with self.assertRaises(ValueError):
+            memory.init_note(cfg, "env", "ssh-board")
+        play_path.write_text(play_path.read_text(encoding="utf-8") + "\n校正 T-pose 后再叠加手势关键帧。\n",
+                             encoding="utf-8")
+        fb_dir = self.root / ".agents/feedback"
+        fb_dir.mkdir(parents=True)
+        (fb_dir / "README.md").write_text("# 说明\n", encoding="utf-8")
+        (fb_dir / "TEMPLATE.md").write_text("# 模板\n", encoding="utf-8")
+        fb = fb_dir / "agent-1/2026-12-20-flow.md"
+        fb.parent.mkdir(parents=True)
+        fb.write_text("# 减少重复读取\n- author: agent-1\n- date: 2026-12-20\n## 问题\n启动读取过多\n## 建议\n按需加载\n",
+                      encoding="utf-8")
+        (self.tasks / "T1.md").write_text(
+            "# T1 渲染修复\n- status: done\n- updated: 2026-12-20\n## Problems\nCP1252 输出报错\n## Remaining\n- 模板备注: 建议检查器提示编码\n",
+            encoding="utf-8")
+        (self.tasks / "T2.md").write_text(
+            "# T2 常规任务\n- status: done\n## Problems\n依赖、冲突、失败尝试；无则写无。\n## Remaining\n模板备注／mechanisms 按需写\n",
+            encoding="utf-8")
+        lessons = self.root / "docs/lessons.md"
+        lessons.parent.mkdir(parents=True)
+        lessons.write_text("# 单工程经验\n\n## 角色骨骼命名\n\n双人镜头需固定主骨骼前缀。\n", encoding="utf-8")
+
+        snap = server.snapshot()
+        hub = snap["hub"]
+        self.assertEqual(len(hub["environments"]), 1)
+        self.assertEqual(len(hub["playbooks"]), 1)
+        self.assertEqual(len(hub["lessons"]), 1)
+        self.assertEqual(len(hub["feedbacks"]), 1)
+        self.assertEqual({s["kind"] for s in hub["signals"]}, {"problem", "template_note"})
+
+        self.assertEqual(len(memory.search_memory(cfg, snap["projects"], "T-pose", "playbook")), 1)
+        self.assertEqual(len(memory.search_memory(cfg, snap["projects"], "T-pose", "env")), 0)
+        self.assertEqual(len(memory.search_memory(cfg, snap["projects"], "主骨骼", "lessons")), 1)
+        self.assertEqual(len(memory.search_memory(cfg, snap["projects"], "按需加载", "feedback")), 1)
+
+        report = memory.build_digest(cfg, snap["projects"])
+        self.assertTrue(Path(report["path"]).is_file())
+        self.assertIn("减少重复读取", report["content"])
+        self.assertIn("CP1252 输出报错", report["content"])
+        self.assertIn("建议检查器提示编码", report["content"])
+        self.assertNotIn("依赖、冲突、失败尝试", report["content"])

@@ -6,6 +6,10 @@
 
 - [TPL013-I18N](tasks/TPL013-I18N.md)：多语言锚点兼容与安装期英文模板（`init --lang en`）两阶段方案规划（`todo` / `proposed`，待确认启动）。
 
+## 四层经验分离、反馈聚合与轻量自进化（已完成）
+
+2026-12-20 [TPL014-EVOLVE](tasks/TPL014-EVOLVE.md) / agy-audit-20261220。将系统环境档案（`config/environments/`）、跨工程技术领域手册（`config/playbooks/`）、单工程 `docs/lessons.md` 与母模板协议物理分离；为 `mulagent_template` 新增只读 `digest` 与 `memory list|init|search` 子命令，看板新增「经验与反馈」标签页，编写[四层分离与自进化指南](../optional/evolution.md)。Windows／Python 3.13.8 定向 45 项回归、JS 语法检查及 35 项维护检查通过。
+
 ## 审查十项问题修复与边界收敛（已完成）
 
 2026-12-20 [TPL012-AGY](tasks/TPL012-AGY.md) / agy-audit-20261220。修复 `template_readme.md` 断表与字段计数，清理分发文档历史单轮语态及源工程／个人路径残留；将根 `docs/history` 与 `results` 中的维护产物归位至 `docs/maintenance/` 并扩展全运行目录空骨架防线；统一检查器与看板的任务解析、跨任务父链循环校验和 `.agents/progress.json` 保护；将已停止的 `BOOT002-ZCODE` 归为 `cancelled` 并刷新 `COORDINATION.md`。Windows／Python 3.13.8 通过 145 项全量回归与 35 项维护检查。旧摘要见 [12 月历史](history/CURRENT-2026-12.md)。
@@ -13,10 +17,6 @@
 ## 便携命令与看板组件（已完成）
 
 2026-12-19 [TPL011-CODEX](tasks/TPL011-CODEX.md) / codex-portable。安装目录由用户选择，手动将 bin 加入 PATH。母仓库使用维护任务和单独的空种子校验，业务工程共享本机看板。Windows 回归 141 项及后续 12 项定向检查通过。[使用说明](../../components/dashboard/README.md)。发布复核已修正 Windows 默认日志编码下的看板复用测试，补充[新电脑命令指南](../optional/quickstart.md)。
-
-## 任务进度字段（已完成）
-
-2026-12-19 [TPL010-CODEX](tasks/TPL010-CODEX.md) / codex-progress。两种任务模板和检查器共用版本 1 进度约定，独立看板按叶任务汇总。Windows Python 3.13.8 首跑 132/134，修复后定向复跑 4 项通过，35 项分发检查通过。旧摘要见 [11 月历史](history/CURRENT-2026-11.md)。
 
 ## 后续验收
 

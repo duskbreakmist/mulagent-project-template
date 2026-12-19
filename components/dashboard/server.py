@@ -10,6 +10,11 @@ from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+try:
+    from . import memory
+except ImportError:
+    import memory
+
 ASSETS = Path(__file__).resolve().parent
 BASE = ASSETS.parents[1]
 CONFIG = BASE / "config/projects.json"
@@ -141,7 +146,9 @@ def project(entry, index):
 def snapshot():
     raw = load()
     entries = json.loads(raw)["projects"]
-    return dict(version=version(raw), projects=[project(e, i) for i, e in enumerate(entries)])
+    projects = [project(e, i) for i, e in enumerate(entries)]
+    return dict(version=version(raw), projects=projects,
+                hub=memory.hub_snapshot(CONFIG.parent, projects))
 
 
 def change(body):

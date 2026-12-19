@@ -12,7 +12,7 @@
 
 ## 共享写入范围
 
-当前维护范围见 [TPL012-AGY](tasks/TPL012-AGY.md)：修复分发文档断表与过时字段数、清理历史单轮语态与源工程／个人路径残留、将根骨架维护产物归位至 `docs/maintenance/`、对齐检查器与看板的任务头／父链校验及空骨架防线。本轮仅本地提交，不推送远端、不移动既有标签。前序便携命令、进度字段、交付入口与旁路安装事实分别保留在 [TPL011-CODEX](tasks/TPL011-CODEX.md)、[TPL010-CODEX](tasks/TPL010-CODEX.md)、[TPL009-CODEX](tasks/TPL009-CODEX.md) 和 [SIDECAR001-CODEX](tasks/SIDECAR001-CODEX.md)。
+当前维护范围见 [TPL014-EVOLVE](tasks/TPL014-EVOLVE.md)：实现系统环境（`config/environments/`）与跨工程领域手册（`config/playbooks/`）、单工程 `docs/lessons.md` 及母模板协议的四层分离，为 `mulagent_template` 增加只读 `digest`／`memory` 子命令并在看板新增「经验与反馈」标签页。本轮仅本地提交，不推送远端、不移动既有标签。前序十项审查修复、多语言规划、便携命令、进度字段、交付入口与旁路安装事实分别保留在 [TPL012-AGY](tasks/TPL012-AGY.md)、[TPL013-I18N](tasks/TPL013-I18N.md)、[TPL011-CODEX](tasks/TPL011-CODEX.md)、[TPL010-CODEX](tasks/TPL010-CODEX.md)、[TPL009-CODEX](tasks/TPL009-CODEX.md) 和 [SIDECAR001-CODEX](tasks/SIDECAR001-CODEX.md)。
 同一共享文件由实际整合者串行写入，worker 只写已接受 scope。active 表示当前职责，不表示进程在线、后台监控或自动调度；文件本身不是锁，也不自动通知其他客户端。
 
 ## 维护与分发

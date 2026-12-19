@@ -1,3 +1,5 @@
 *
 !.gitignore
 !projects.example.json
+!environment.example.md
+!playbook.example.md

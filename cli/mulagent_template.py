@@ -8,7 +8,7 @@ import sys
 
 HOME = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HOME))
-from components.dashboard import server
+from components.dashboard import memory, server
 
 
 def git(*args):
@@ -57,6 +57,20 @@ def parser():
     dash = commands.add_parser("dashboard", help="启动本机看板")
     dash.add_argument("--port", type=int, default=8765)
     dash.add_argument("--no-open", action="store_true")
+    dig = commands.add_parser("digest", help="只读聚合跨工程反馈、踩坑与分层档案摘要")
+    dig.add_argument("--no-write", action="store_true", help="仅终端输出，不写 config/feedback-digest.md")
+    dig.add_argument("--include-maintenance", action="store_true", help="包含母模板自身维护任务记录")
+    mem = commands.add_parser("memory", help="管理本机系统环境档案与跨工程领域手册")
+    mem_sub = mem.add_subparsers(dest="mem_cmd", required=True)
+    mem_list = mem_sub.add_parser("list", help="列出系统环境档案与领域手册")
+    mem_list.add_argument("--kind", choices=("all", "env", "playbook"), default="all")
+    mem_init = mem_sub.add_parser("init", help="从模板初始化系统环境档案或领域手册")
+    mem_init.add_argument("kind", choices=("env", "playbook"), help="env=系统环境档案，playbook=技术领域手册")
+    mem_init.add_argument("slug", help="文件名标识，如 local-win11 或 blender-mmd")
+    mem_init.add_argument("--title", help="自定义标题")
+    mem_search = mem_sub.add_parser("search", help="跨环境档案、领域手册、单工程 lessons 与反馈检索")
+    mem_search.add_argument("query", help="搜索关键词（空格分隔多词同时匹配）")
+    mem_search.add_argument("--kind", choices=("all", "env", "playbook", "lessons", "feedback"), default="all")
     for key, label in (("init", "初始化空工程并登记"), ("update", "更新业务工程"),
                        ("check", "检查工程或母模板"), ("status", "查看模块进度"),
                        ("register", "登记已有协作目录"), ("unregister", "移除登记及本地估算")):
@@ -93,6 +107,32 @@ def main():
         if not 1 <= args.port <= 65535:
             raise ValueError("无效端口")
         server.serve(args.port, not args.no_open)
+    elif cmd == "digest":
+        projects = server.snapshot()["projects"]
+        report = memory.build_digest(server.CONFIG.parent, projects,
+                                     args.include_maintenance, not args.no_write)
+        if args.no_write:
+            print(report["content"])
+        else:
+            print(f"已生成摘要 {report['path']}（工程 {report['projects']}，反馈 {report['feedbacks']}，"
+                  f"问题/备注 {report['signals']}，环境 {report['environments']}，领域手册 {report['playbooks']}）")
+    elif cmd == "memory":
+        cfg = server.CONFIG.parent
+        if args.mem_cmd == "list":
+            items = memory.list_notes(cfg, args.kind)
+            for item in items:
+                label = "系统环境" if item["kind"] == "env" else "领域手册"
+                print(f"[{label}] {item['slug']} · {item['title']} ({item['updated']}) {item['file']}")
+            if not items:
+                print("暂无记录。可用 mulagent_template memory init env|playbook <名称> 创建。")
+        elif args.mem_cmd == "init":
+            print("已创建", memory.init_note(cfg, args.kind, args.slug, args.title))
+        else:
+            hits = memory.search_memory(cfg, server.snapshot()["projects"], args.query, args.kind)
+            for h in hits:
+                print(f"[{h['layer']} · {h['source']}] {h['title']} -> {h['file']}\n  {h['snippet']}")
+            if not hits:
+                print("未找到匹配项")
     elif cmd in ("list", "doctor"):
         if cmd == "doctor":
             print("安装目录", HOME, "Python", sys.version.split()[0], git("--version"))
