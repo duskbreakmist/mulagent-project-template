@@ -16,7 +16,8 @@ CORE_FILES = {"AGENTS.md", ".agents/PROTOCOL.md", ".agents/coordination.md",
               ".agents/guides/git.md", ".agents/guides/modes.md",
               ".agents/tasks/TEMPLATE-lite.md", ".agents/template_manifest.json",
               "tools/check_template.py", "tools/template_manager.py"}
-DEVELOPMENT_PREFIXES = ("docs/maintenance/", "tests/", ".github/", "tools/legacy/")
+DEVELOPMENT_PREFIXES = ("docs/maintenance/", "tests/", ".github/", "tools/legacy/",
+                        "bin/", "cli/", "components/", "config/")
 SEEDS = {"README.md", "agents_list.md", ".agents/coordination.md",
          ".agents/tasks/README.md", "docs/CURRENT.md"}
 RUNTIME_DIRS = {".agents/tasks", ".agents/messages", ".agents/handoffs",

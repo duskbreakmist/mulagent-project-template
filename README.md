@@ -2,7 +2,7 @@
 
 为单人开发、跨工具接力、worktree 分工和独立对照提供仓库规则：短 AGENTS 入口、按需指南、任务与交接记录，以及保护业务定制的安装更新工具。
 
-[任务进度字段](.agents/guides/records.md#任务进度)由两种任务模板共用。Project Dashboard 作为独立可选工具消费任务头，不随业务安装分发。
+[任务进度字段](.agents/guides/records.md#任务进度)由两种任务模板共用。[Project Dashboard](components/dashboard/README.md) 随工具仓库提供，从任务头汇总进度，业务工程保留轻量分发。
 
 业务工程拥有独立 Git 历史。AI 按实际需求与实现维护业务 README 的项目概述、功能和运行方式；模板使用说明保存在 `template_readme.md`。
 
@@ -10,7 +10,34 @@
 
 维护本仓库时，也可以把需求材料放在 `inputs/<任务名>/`。模板规则和程序通过 Git 提交交付，有独立交付文件时使用 `deliverables/<任务编号>/`。从[母模板维护记录](docs/maintenance/CURRENT.md)可找到每项任务及其验证结果。
 
-## 快速开始：跟随 main（非固定版本）
+## 推荐用法 · 安装一次，多个工程共用
+
+准备 Git、Python 3.9+ 和自己的 Git 提交身份。自行选择工具仓库位置。Windows 需要能执行 python，Linux 和 macOS 使用 python3。已有包含 bin 的母仓库可直接使用，跳过克隆。
+
+```powershell
+git clone --branch main https://github.com/duskbreakmist/mulagent-project-template.git "H:\Tools\mulagent_template"
+```
+
+自行将实际目录下的 **bin** 加入用户 PATH，重开终端。也可只为本次 PowerShell 会话设置环境变量。
+
+```powershell
+$env:Path = "H:\Tools\mulagent_template\bin;$env:Path"
+mulagent_template version
+mulagent_template doctor
+```
+
+不配置 PATH 时，可直接执行 `& "H:\Tools\mulagent_template\bin\mulagent_template.cmd" doctor`。Linux/macOS 可执行 `export PATH="$HOME/tools/mulagent_template/bin:$PATH"`，按实际位置调整。启动器不写入系统 PATH、注册表或用户配置目录。
+
+在工具仓库外的**空业务目录**执行以下命令。init 默认从 GitHub main 读取模板，自动创建初始提交、检查并登记。需要离线安装时指定已提交的本地源，例如 `mulagent_template init --source "H:\Tools\mulagent_template" --ref main`，后续更新沿用该路径。
+
+```powershell
+mulagent_template init
+mulagent_template dashboard
+```
+
+已有模板工程运行 `mulagent_template register`。业务模板更新用 `mulagent_template update`，工具仓库升级用 `mulagent_template self-update`。母仓库本身默认列入看板，直接执行 `mulagent_template check` 会检查维护记录和空种子。详见[命令和配置](components/dashboard/README.md)。
+
+## 兼容用法 · 直接调用管理脚本
 
 需要 Python 3.9+、Git 和自己的真实 Git 提交身份；若系统使用 `python3`，替换下面的 `python`。在**新的空业务工程目录**执行，工具仓库放在同级目录：
 

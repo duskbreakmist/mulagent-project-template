@@ -17,6 +17,12 @@ MODULES = (load("template_manager"), load("check_template"))
 
 
 class DistributionPathTests(unittest.TestCase):
+    def test_portable_assets_are_not_business_templates(self):
+        for module in MODULES:
+            for folder in ("bin", "cli", "components", "config"):
+                key = module.path_key(folder + "/file")
+                self.assertTrue(key.startswith(module.DEVELOPMENT_PREFIXES))
+
     def test_aliases_and_reserved_paths_are_rejected_by_both_entry_points(self):
         names = (".git/config", ".GIT/config", "src/.Git/config", ".git./config",
                  ".AGENTS/template-state.json", ".agents/.TEMPLATE-UPDATE.LOCK",

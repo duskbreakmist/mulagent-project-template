@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+base=$(CDPATH= cd -P "$(dirname "$0")/.." && pwd)
+exec python3 -B -X utf8 "$base/cli/mulagent_template.py" "$@"

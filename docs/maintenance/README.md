@@ -9,7 +9,13 @@
 
 面向额度接力、功能并行、职责分离、同题调研与人工介入的[协作工作台原型](../optional/agent-workbench.md)位于 tools/agent_workbench.py。它提供实际登记、任务认领、消息与本地看板；真实客户端启动／额度检测通过显式适配器接入。该组件同样不默认分发，不把模拟接力当成四客户端已经实机接入。
 
-维护命令：
+## 维护工程自身
+
+在母仓库根运行 `mulagent_template status`、`mulagent_template check` 和 `mulagent_template dashboard`。未设置 PATH 时从 bin 直接启动。[看板组件](../../components/dashboard/README.md)用 docs/maintenance/tasks/ 读取维护任务，维护任务沿用[进度字段](../../.agents/guides/records.md#任务进度)，旧记录没有模块时归入历史维护。owner 持续更新真实任务和本目录 CURRENT.md，保留根状态种子。无需在母仓库执行 init 或业务 update。
+
+工具仓库与业务项目的版本独立。更新安装副本使用 self-update，开发时按现有 Git 流程提交。bin、cli、components 和 config 不加入业务分发清单，改动边界时同时验证管理器与检查器。
+
+## 维护命令
 
 ~~~powershell
 python tools/check_template.py --root . --maintenance

@@ -36,7 +36,8 @@ SEEDS = {"README.md", "agents_list.md", ".agents/coordination.md",
 RUNTIME_DIRS = {".agents/tasks", ".agents/messages", ".agents/handoffs",
                 ".agents/feedback", ".agents/plans", ".agents/runs",
                 ".agents/scratch", "results", "docs/history"}
-DEVELOPMENT_PREFIXES = ("docs/maintenance/", "tests/", ".github/", "tools/legacy/")
+DEVELOPMENT_PREFIXES = ("docs/maintenance/", "tests/", ".github/", "tools/legacy/",
+                        "bin/", "cli/", "components/", "config/")
 # 与本地checker的v2最小锚点同步；读取Git对象时不导入或执行上游检查器。
 CORE_FILES = {"AGENTS.md", ".agents/PROTOCOL.md", ".agents/coordination.md",
               ".agents/guides/git.md", ".agents/guides/modes.md",
