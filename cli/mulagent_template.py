@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 
@@ -28,6 +29,58 @@ def tool(name, root, *args):
 def check(root):
     flags = ["--maintenance"] if server.maintenance(root) else []
     return tool("check_template.py", root, *flags)
+
+
+def check_all(folder):
+    failed = skipped = checked = 0
+    projects, errors = [], []
+    if folder is None:
+        for entry in json.loads(server.load())["projects"]:
+            try:
+                path = entry.get("path") if isinstance(entry, dict) else None
+                if not isinstance(path, str) or not path.strip():
+                    raise ValueError("无效登记路径")
+                projects.append((HOME / path).resolve())
+            except (ValueError, OSError, RuntimeError) as exc:
+                errors.append(exc)
+    else:
+        if not folder.is_dir():
+            raise ValueError(f"无效扫描目录 {folder}")
+        # 仅显式指定扫描根时遍历；跳过工具缓存、历史副本和链接目录。
+        ignore = {".git", ".test-tmp", ".worktrees", "node_modules", ".venv", ".pytest_cache",
+                  "__pycache__", "template-updates", ".agents"}
+        pending = [folder]
+        while pending:
+            base = pending.pop()
+            try:
+                with os.scandir(base) as children:
+                    for entry in children:
+                        if not entry.is_dir(follow_symlinks=False):
+                            continue
+                        if os.name == "nt" and entry.stat(follow_symlinks=False).st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                            continue
+                        if entry.name == ".agents" and (base / ".agents/template-state.json").is_file():
+                            projects.append(base)
+                        elif entry.name not in ignore:
+                            pending.append(base / entry.name)
+            except OSError as exc:
+                errors.append(exc)
+        projects.sort()
+    for exc in errors:
+        print("未能扫描", exc, file=sys.stderr)
+    for project in dict.fromkeys(projects):
+        meta = project / ".agents"
+        if (project.is_dir() and not any((meta / name).exists() for name in
+                ("template-state.json", "template_manifest.json", "sidecar.json"))
+                and not (project / "tools/template_manager.py").exists()):
+            print("跳过未安装模板的工程", project)
+            skipped += 1
+            continue
+        print("检查", project, flush=True)
+        checked += 1
+        failed += int(check(project) != 0)
+    print(f"已检查 {checked}，失败 {failed}，未安装 {skipped}，扫描错误 {len(errors)}")
+    return int(bool(failed or errors))
 
 
 def register(root, name=None, remove=False):
@@ -81,11 +134,18 @@ def parser():
     mem_search = mem_sub.add_parser("search", help="跨环境档案、领域手册、单工程 lessons 与反馈检索")
     mem_search.add_argument("query", help="搜索关键词（空格分隔多词同时匹配）")
     mem_search.add_argument("--kind", choices=("all", "env", "playbook", "lessons", "feedback"), default="all")
+    repair = commands.add_parser("repair", help="预览或应用当前工程的确定性文档修复")
+    repair.add_argument("--root", type=Path, default=Path.cwd())
+    mode = repair.add_mutually_exclusive_group()
+    mode.add_argument("--preview", action="store_true", help="仅显示差异（默认）")
+    mode.add_argument("--apply", action="store_true", help="备份后应用并复检")
     for key, label in (("init", "初始化空工程并登记"), ("update", "更新业务工程"),
                        ("check", "检查工程或母模板"), ("status", "查看模块进度"),
                        ("register", "登记已有协作目录"), ("unregister", "移除登记及本地估算")):
         sub = commands.add_parser(key, help=label)
-        sub.add_argument("--root", default=".", type=Path, help="协作目录，默认当前目录")
+        sub.add_argument("--root", default=None if key == "check" else ".", type=Path, help="协作目录，默认当前目录")
+        if key == "check":
+            sub.add_argument("--all", action="store_true", help="检查已登记工程，指定 --root 则递归查找安装目录")
         if key in ("init", "register"):
             sub.add_argument("--name", help="看板项目名称")
         if key in ("init", "update"):
@@ -104,7 +164,7 @@ def parser():
 def main():
     args = parser().parse_args()
     cmd = args.cmd
-    root = getattr(args, "root", Path.cwd()).resolve()
+    root = (getattr(args, "root", None) or Path.cwd()).resolve()
     if cmd == "version":
         print("mulagent_template", git("rev-parse", "--short", "HEAD"), HOME)
     elif cmd == "self-update":
@@ -179,8 +239,13 @@ def main():
         return int(bool(info["errors"]))
     elif cmd in ("register", "unregister"):
         register(root, getattr(args, "name", None), cmd == "unregister")
+    elif cmd == "repair":
+        from cli.repair import repair
+        return repair(root, args.apply, root == HOME or server.maintenance(root))
     elif cmd == "check":
-        return check(root)
+        if not args.all:
+            return check(root)
+        return check_all(root if args.root else None)
     else:
         if root == HOME or server.maintenance(root) or (cmd == "init" and HOME in root.parents):
             raise ValueError("母模板自身使用 check 和 self-update，业务工程请放在安装目录之外")

@@ -19,11 +19,33 @@
 | `mulagent_template memory list` | 列出本机系统环境档案（`config/environments/`）与跨工程领域手册（`config/playbooks/`），支持 `--kind env\|playbook` |
 | `mulagent_template memory init env\|playbook <名称>` | 按示例模板初始化本机系统环境档案或技术领域活手册，可加 `--title` |
 | `mulagent_template memory search "<关键词>"` | 跨本机环境档案、领域手册、已登记工程 `docs/lessons.md` 与 `.agents/feedback/` 检索 |
-| `mulagent_template check` | 检查当前模板，母仓库自动启用维护模式 |
+| `mulagent_template check` | 一次报告当前工程可独立检查的问题，母仓库自动启用维护模式 |
+| `mulagent_template check --all` | 依次检查已登记工程。加 `--root H:\Project` 时改为在指定目录递归查找模板安装 |
+| `mulagent_template repair --preview` | 只读展示可修复差异和仍需人工核对的问题。省略 --preview 也是预览 |
+| `mulagent_template repair --apply` | 在一个业务工程备份原文、应用可确定的修复并复检，不暂存或提交 |
 | `mulagent_template update --check` | 预览业务更新，去掉 --check 后按模板管理器规则自动提交并检查 |
 | `mulagent_template self-update` | 从任意目录对安装仓库执行 git pull --ff-only origin main 并校验，要求 main 且工作区干净。更新服务代码后重启看板 |
 
 工程命令默认以当前目录为根，可用 --root 指定。init 和 update 支持 --source 和 --ref，来源与引用会保存在业务基线中。首次默认跟随 GitHub main。本地 Git 源只读取提交，移动源目录后按[更新说明](../../docs/template-usage.md)切换来源。已有业务资料的旧目录先评估 adopt，勿执行 init。仅使用可信来源。需要处理冲突、绑定或恢复时仍可使用工程自带的管理脚本。
+
+## 集中检查与修复
+
+```powershell
+mulagent_template check --all --root H:\Project
+mulagent_template repair --root H:\Project\Example --preview
+mulagent_template repair --root H:\Project\Example --apply
+git -C H:\Project\Example diff
+```
+
+只读检查按文件、链接、任务和索引行继续收集错误，结果去重。清单不可读或格式不支持时，依赖它的检查无法运行，先恢复清单。只读目录扫描以 `.agents/template-state.json` 为安装标志，跳过链接目录、工作树缓存与常见依赖目录。仅登记模式会列出并跳过没有安装标志的看板项目。扫描异常和检查失败均返回非零退出码。
+
+修复工具在安装目录中运行，使用工具自带的检查器。只对第二版业务模板的 `.agents/tasks/README.md` 和 `docs/CURRENT.md` 生成候选，按以下原则处理。
+
+- 对普通行内链接，只调整向上层数，要求工程内恰有一个同路径尾部的文件。围栏示例和行内代码保持原样。
+- 标准任务表以任务头的状态为准，重排同构表的行，纠正旧版状态列，保留占位行中的说明文字。两列表可补入标题明确的活跃任务。最近完成保留 10 条，溢出行移到同文件历史索引。
+- CURRENT 中结构明确的任务列表或三级标题摘要按状态归类，最近完成保留 3 条，其他摘要整段保留在同文件历史区。复杂混排、父任务推断、跨仓依赖、模板种子及业务正文由人工确认。
+
+预览不创建文件。应用时重新计算方案，以模板更新锁串行写入，原文备份在打印出的 `.agents/template-updates/repair-*/` 下。写入失败时尝试还原已写且未被他人变更的文件。需要手动恢复时先比较差异，再从备份取回相应内容。检查仍有人工项时命令返回非零，即使部分安全修复已写入。批量检查不会触发修复。
 
 ## 数据与自维护
 

@@ -37,6 +37,8 @@ mulagent_template init
 mulagent_template dashboard
 ```
 
+可用 `mulagent_template check --all` 汇总已登记工程的问题。在单个工程执行 `mulagent_template repair --preview` 审阅差异，确认后用 `mulagent_template repair --apply` 备份、应用并复检。详见[集中检查与修复](components/dashboard/README.md#集中检查与修复)。
+
 已有模板工程运行 `mulagent_template register`。业务模板更新用 `mulagent_template update`，工具仓库升级用 `mulagent_template self-update`。本机系统环境档案与跨工程技术领域手册可用 `mulagent_template memory` 分层维护，跨工程协议反馈可用 `mulagent_template digest` 只读聚合供母模板迭代。母仓库本身默认列入看板，直接执行 `mulagent_template check` 会检查维护记录和空种子。详见[命令和配置](components/dashboard/README.md)与[四层经验分离与轻量自进化](docs/optional/evolution.md)。
 
 ## 兼容用法 · 直接调用管理脚本
