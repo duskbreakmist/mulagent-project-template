@@ -61,6 +61,7 @@ function render(){
   }
  } else if(tab===6){
   const hub=data.hub||{environments:[],playbooks:[],lessons:[],feedbacks:[],signals:[]}
+  for(const issue of hub.errors||[]) html+=`<div class="warn">${esc(issue)}</div>`
   const selNames=new Set(projects.map(p=>p.name))
   const byProj=list=>list.filter(x=>(!selected||selNames.has(x.project))&&match(x))
   const envs=hub.environments.filter(match), plays=hub.playbooks.filter(match)

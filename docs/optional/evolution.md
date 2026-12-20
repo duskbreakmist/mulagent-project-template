@@ -55,7 +55,27 @@ mulagent_template memory search "utf8" --kind playbook
 
 新开同类业务工程时，可在业务 `README.md` 的“工程约定”中直接引用或按需复制对应领域的薄手册，无需每次调用搜索命令；涉及特定远端／虚拟环境操作时，先查阅对应的 `config/environments/<env>.md` 执行环境确认命令。
 
+### 按需回忆与跨工程复验
+
+Agent 在陌生技术栈、重复失败或切换环境时按[业务侧规则](../../.agents/guides/records.md#按需检索与复验)主动查询。无需后台进程、数据库或各工程安装副本。普通查询最多返回三条，只查当前协作目录的 `docs/lessons.md` 和安装目录中的领域手册。`--env` 只查环境档案。全局 `memory search` 仍按显式登记范围搜索。
+
+```powershell
+mulagent_template memory recall "JSON BOM"
+mulagent_template memory recall "ubuntu" --env
+```
+
+例如 A 工程定位带 BOM 的 JSON 解析错误并验证解法。将可复用做法写入领域手册，运行 recall 获取手册名与内容指纹，在 A 的任务写沉淀证据。B 工程取得同一版本，独立验证后在 B 的任务写复用证据。以下为格式示例，将示例键替换为实际输出。
+
+```text
+- 经验沉淀: python-json@0123456789ab | pass | python -m unittest tests.test_import 通过
+- 经验复用: python-json@0123456789ab | pass | python -m unittest tests.test_reader 通过
+```
+
+在 B 的协作根执行 `mulagent_template memory verify python-json@0123456789ab --source ../A --origin T1 --task T2`。只读取指定手册和两份任务的 Verification 段。相同工程、缺证据、失败或版本变化都会拒绝确认。指纹覆盖整份手册，修订其他章节也会要求重新核验。工具不执行记录中的命令，证据真实性由实际运行者负责。
+
 ### 导出跨工程反馈摘要与查看看板
+
+摘要分别计数完整、部分与失败的工程，并列出读取警告。缺少协作目录时计入失败。损坏、不可读或越界的文件不作为经验使用。
 
 ```powershell
 # 只读扫描 config/projects.json 中已登记的业务工程，生成 config/feedback-digest.md

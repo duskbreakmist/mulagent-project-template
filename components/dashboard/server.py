@@ -34,9 +34,9 @@ def version(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def tasks(folder, errors):
+def tasks(root, folder, errors):
     items = {}
-    for file in sorted(folder.glob("*.md")):
+    for file in memory.markdown(root, folder, errors):
         if file.stem.lower() == "readme" or file.stem.lower().startswith("template"):
             continue
         try:
@@ -77,18 +77,18 @@ def project(entry, index):
         out["path"] = str(path)
         out["builtin"] = path == BASE
         meta = path / ".agents"
-        if not meta.is_dir():
+        if not memory.inside(path, meta) or not meta.is_dir():
             raise ValueError("找不到 .agents，请检查路径")
         if maintenance(path):
             meta = path / "docs/maintenance"
             out["maintenance"] = True
-        items = tasks(meta / "tasks", errors)
+        items = tasks(path, meta / "tasks", errors)
         if out.get("maintenance"):
             for task in items.values():
                 task["module"] = task["module"] or "历史维护"
         out["tasks"] = list(items.values())
         source = meta / "progress.json"
-        out["external"] = source.exists()
+        out["external"] = memory.inside(path, source, errors) and source.exists()
         specs = json.loads(source.read_bytes())["modules"] if out["external"] else entry.get("modules", [])
         names = set()
         if not isinstance(specs, list):
@@ -143,12 +143,12 @@ def project(entry, index):
     return out
 
 
-def snapshot():
+def snapshot(with_hub=True):
     raw = load()
     entries = json.loads(raw)["projects"]
     projects = [project(e, i) for i, e in enumerate(entries)]
     return dict(version=version(raw), projects=projects,
-                hub=memory.hub_snapshot(CONFIG.parent, projects))
+                hub=memory.hub_snapshot(CONFIG.parent, projects) if with_hub else None)
 
 
 def change(body):

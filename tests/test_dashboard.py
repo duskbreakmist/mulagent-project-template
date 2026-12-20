@@ -152,3 +152,68 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("CP1252 输出报错", report["content"])
         self.assertIn("建议检查器提示编码", report["content"])
         self.assertNotIn("依赖、冲突、失败尝试", report["content"])
+
+    def test_scan_coverage(self):
+        missing = server.project(dict(name="missing", path=str(self.root / "absent")), 1)
+        ok = self.first()
+        bad = self.root / "bad/.agents/feedback"
+        bad.mkdir(parents=True)
+        (bad / "bad.md").write_bytes(b"\xff")
+        partial = server.project(dict(name="bad", path=str(bad.parents[1])), 2)
+        r = memory.build_digest(self.root, [ok, missing, partial], write=False)
+        self.assertEqual((r["projects"], r["partial"], r["failed"]), (1, 1, 1))
+        self.assertIn("missing", r["content"])
+        self.assertIn("bad.md", r["content"])
+
+    def test_link_boundaries(self):
+        with tempfile.TemporaryDirectory() as other:
+            outside = Path(other) / "external.md"
+            outside.write_text("# OutsideMarker\n- status: done\n## Problems\nOutsideMarker")
+            for folder in (self.tasks, self.root / ".agents/feedback", self.root / "playbooks"):
+                folder.mkdir(exist_ok=True)
+                try:
+                    (folder / "link.md").symlink_to(outside)
+                except OSError as exc:
+                    self.skipTest(str(exc))
+            snap = server.snapshot()
+            self.assertFalse(snap["projects"][0]["tasks"])
+            self.assertFalse(memory.search_memory(self.root, snap["projects"], "OutsideMarker"))
+            self.assertEqual(snap["hub"]["partial"], 1)
+            self.assertNotIn("OutsideMarker", str(snap["hub"]))
+
+    def test_recall_and_cross_project_verification(self):
+        import json
+        cfg = self.root / "config"
+        cfg.mkdir()
+        note = memory.init_note(cfg, "playbook", "bom", "JSON BOM")
+        with note.open("a", encoding="utf8") as stream:
+            stream.write("\nJSON BOM 使用 utf-8-sig 读取\n")
+        memory.init_note(cfg, "env", "private", "JSON BOM")
+        a, b = self.root / "a", self.root / "b"
+        for project, number in ((a, 1), (b, 2)):
+            (project / ".agents/tasks").mkdir(parents=True)
+            sample = project / "input.json"
+            sample.write_text(json.dumps(number), encoding="utf-8-sig")
+            with self.assertRaises(ValueError):
+                json.loads(sample.read_text(encoding="utf8"))
+            hits = memory.recall(cfg, project, "JSON BOM")
+            self.assertEqual([h["layer"] for h in hits], ["playbook"])
+            self.assertIn("utf-8-sig", hits[0]["snippet"])
+            self.assertEqual(json.loads(sample.read_text(encoding="utf-8-sig")), number)
+            key = hits[0]["key"]
+            action = "沉淀" if project == a else "复用"
+            record = f"## Verification\n- 经验{action}: {key} | pass | json.loads = {number}\n"
+            path = project / ".agents/tasks/T.md"
+            path.write_text(record, encoding="utf8")
+        self.assertEqual(len(memory.verify_reuse(cfg, key, a, "T", b, "T")), 2)
+        self.assertEqual(memory.recall(cfg, b, "JSON", True)[0]["layer"], "env")
+        with self.assertRaises(ValueError):
+            memory.verify_reuse(cfg, key, a, "T", a, "T")
+        for invalid in (record.replace("pass", "fail"), "~~~\n" + record + "~~~", record.split("json.loads")[0]):
+            path.write_text(invalid, encoding="utf8")
+            with self.assertRaises(ValueError):
+                memory.verify_reuse(cfg, key, a, "T", b, "T")
+        path.write_text(record, encoding="utf8")
+        note.write_text("new version", encoding="utf8")
+        with self.assertRaises(ValueError):
+            memory.verify_reuse(cfg, key, a, "T", b, "T")

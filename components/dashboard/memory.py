@@ -1,5 +1,6 @@
 """四层经验分离（系统环境／领域手册／单工程经验／模板反馈）只读聚合与本地检索。"""
 from datetime import date
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -117,21 +118,53 @@ def _parse_markdown_card(path, kind):
     )
 
 
-def list_notes(config_dir, kind="all"):
+def inside(root, path, errors=None):
+    """目录和单文件都检查，避免链接把读取范围扩展到登记边界外。"""
+    try:
+        if path.resolve().is_relative_to(root.resolve()):
+            return True
+    except (OSError, RuntimeError):
+        pass
+    if errors is not None:
+        errors.append(f"路径越界或不可解析 {path}")
+    return False
+
+
+def markdown(root, folder, errors, recursive=False):
+    if not inside(root, folder, errors):
+        return
+    try:
+        entries = sorted(folder.iterdir())
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        errors.append(str(exc))
+        return
+    for file in entries:
+        if not inside(root, file, errors):
+            continue
+        if file.is_dir():
+            # 不跟随目录链接或 Windows 联接点，防止递归环。
+            if recursive and file.resolve() == folder.resolve() / file.name:
+                yield from markdown(root, file, errors, True)
+        elif file.suffix.lower() == ".md" and file.is_file():
+            yield file
+
+
+def list_notes(config_dir, kind="all", errors=None):
     config_dir = Path(config_dir)
     kinds = ("env", "playbook") if kind == "all" else (kind,)
     items = []
     for k in kinds:
         folder = _folder(config_dir, k)
-        if not folder.is_dir():
-            continue
-        for file in sorted(folder.glob("*.md")):
+        for file in markdown(config_dir, folder, errors if errors is not None else []):
             if file.stem.lower() == "readme" or file.name.endswith(".example.md"):
                 continue
             try:
                 items.append(_parse_markdown_card(file, k))
-            except (OSError, UnicodeError):
-                continue
+            except (OSError, UnicodeError) as exc:
+                if errors is not None:
+                    errors.append(f"{file} · {exc}")
     return items
 
 
@@ -139,6 +172,8 @@ def init_note(config_dir, kind, slug, title=None):
     config_dir = Path(config_dir).resolve()
     slug = safe_slug(slug)
     folder = _folder(config_dir, kind)
+    if not inside(config_dir, folder):
+        raise ValueError("档案目录越界")
     folder.mkdir(parents=True, exist_ok=True)
     target = (folder / (slug + ".md")).resolve()
     if not target.is_relative_to(folder.resolve()):
@@ -148,7 +183,7 @@ def init_note(config_dir, kind, slug, title=None):
     today = date.today().isoformat()
     heading = (title or slug).strip()
     example = config_dir / ("environment.example.md" if kind == "env" else "playbook.example.md")
-    if example.is_file():
+    if inside(config_dir, example) and example.is_file():
         content = (example.read_text(encoding="utf-8")
                    .replace("<标题>", heading)
                    .replace("YYYY-MM-DD", today))
@@ -157,100 +192,108 @@ def init_note(config_dir, kind, slug, title=None):
     else:
         template = ENV_TEMPLATE if kind == "env" else PLAYBOOK_TEMPLATE
         content = template.format(title=heading, slug=slug, today=today)
-    target.write_bytes(content.replace("\r\n", "\n").encode("utf-8"))
+    with target.open("xb") as stream:
+        stream.write(content.replace("\r\n", "\n").encode("utf-8"))
     return target
 
 
 def collect_project_signals(project_root, project_name, is_maintenance=False):
     """只读提取单个工程中的正式反馈、任务踩坑／模板备注与单工程经验索引。"""
     root = Path(project_root).resolve()
-    feedbacks, signals = [], []
+    feedbacks, signals, errors = [], [], []
     lessons = None
     feedback_dir = root / ".agents/feedback"
-    if feedback_dir.is_dir() and feedback_dir.resolve().is_relative_to(root):
-        for file in sorted(feedback_dir.rglob("*.md")):
-            if not file.resolve().is_relative_to(root):
-                continue
-            if file.stem.lower() == "readme" or file.stem.lower().startswith("template"):
-                continue
-            try:
-                text = file.read_text(encoding="utf-8-sig")
-            except (OSError, UnicodeError):
-                continue
-            head, secs = _sections(text)
-            title_m = re.search(r"(?m)^# +(.+)", head)
-            fields = {k.lower(): v.strip(" `") for k, v in
-                      re.findall(r"(?m)^[-*] +([\w-]+) *[:：] *(.*)$", head)}
-            problem = _clean_excerpt(secs.get("问题", "") or head, 220)
-            suggestion = _clean_excerpt(secs.get("建议", ""), 220)
-            feedbacks.append(dict(
+    for file in markdown(root, feedback_dir, errors, True):
+        if file.stem.lower() == "readme" or file.stem.lower().startswith("template"):
+            continue
+        try:
+            text = file.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"{file} · {exc}")
+            continue
+        head, secs = _sections(text)
+        title_m = re.search(r"(?m)^# +(.+)", head)
+        fields = {k.lower(): v.strip(" `") for k, v in
+                  re.findall(r"(?m)^[-*] +([\w-]+) *[:：] *(.*)$", head)}
+        problem = _clean_excerpt(secs.get("问题", "") or head, 220)
+        suggestion = _clean_excerpt(secs.get("建议", ""), 220)
+        feedbacks.append(dict(
+            project=project_name,
+            title=title_m[1].strip() if title_m else file.stem,
+            author=fields.get("author", file.parent.name if file.parent != feedback_dir else ""),
+            date=fields.get("date", ""),
+            problem=problem,
+            suggestion=suggestion,
+            file=str(file),
+        ))
+    tasks_dir = root / ("docs/maintenance/tasks" if is_maintenance else ".agents/tasks")
+    for file in markdown(root, tasks_dir, errors, False):
+        if file.stem.lower() == "readme" or file.stem.lower().startswith("template"):
+            continue
+        try:
+            text = file.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"{file} · {exc}")
+            continue
+        head, secs = _sections(text)
+        fields = {k.lower(): v.strip(" `") for k, v in
+                  re.findall(r"(?m)^[-*] +([\w-]+) *[:：] *(.*)$", head)}
+        updated = fields.get("updated", "")
+        problems = secs.get("Problems", "").strip()
+        if problems and problems not in PROBLEM_PLACEHOLDERS:
+            signals.append(dict(
                 project=project_name,
-                title=title_m[1].strip() if title_m else file.stem,
-                author=fields.get("author", file.parent.name if file.parent != feedback_dir else ""),
-                date=fields.get("date", ""),
-                problem=problem,
-                suggestion=suggestion,
+                task=file.stem,
+                kind="problem",
+                updated=updated,
+                summary=_clean_excerpt(problems, 220),
                 file=str(file),
             ))
-    tasks_dir = root / ("docs/maintenance/tasks" if is_maintenance else ".agents/tasks")
-    if tasks_dir.is_dir() and tasks_dir.resolve().is_relative_to(root):
-        for file in sorted(tasks_dir.glob("*.md")):
-            if file.stem.lower() == "readme" or file.stem.lower().startswith("template"):
-                continue
-            try:
-                text = file.read_text(encoding="utf-8-sig")
-            except (OSError, UnicodeError):
-                continue
-            head, secs = _sections(text)
-            fields = {k.lower(): v.strip(" `") for k, v in
-                      re.findall(r"(?m)^[-*] +([\w-]+) *[:：] *(.*)$", head)}
-            updated = fields.get("updated", "")
-            problems = secs.get("Problems", "").strip()
-            if problems and problems not in PROBLEM_PLACEHOLDERS:
+        for note_m in re.finditer(r"(?m)^(?:[-*]\s*)?模板备注\s*[:：]\s*(.+)$", "\n".join(_unfenced(text))):
+            note = note_m[1].strip()
+            if note not in NOTE_PLACEHOLDERS:
                 signals.append(dict(
                     project=project_name,
                     task=file.stem,
-                    kind="problem",
+                    kind="template_note",
                     updated=updated,
-                    summary=_clean_excerpt(problems, 220),
+                    summary=_clean_excerpt(note, 220),
                     file=str(file),
                 ))
-            for note_m in re.finditer(r"(?m)^(?:[-*]\s*)?模板备注\s*[:：]\s*(.+)$", "\n".join(_unfenced(text))):
-                note = note_m[1].strip()
-                if note not in NOTE_PLACEHOLDERS:
-                    signals.append(dict(
-                        project=project_name,
-                        task=file.stem,
-                        kind="template_note",
-                        updated=updated,
-                        summary=_clean_excerpt(note, 220),
-                        file=str(file),
-                    ))
     lessons_file = root / "docs/lessons.md"
-    if lessons_file.is_file() and lessons_file.resolve().is_relative_to(root):
+    if inside(root, lessons_file, errors) and lessons_file.is_file():
         try:
             card = _parse_markdown_card(lessons_file, "lessons")
             card["project"] = project_name
             lessons = card
-        except (OSError, UnicodeError):
-            lessons = None
-    return dict(feedbacks=feedbacks, signals=signals, lessons=lessons)
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"{lessons_file} · {exc}")
+    return dict(feedbacks=feedbacks, signals=signals, lessons=lessons, errors=errors)
 
 
 def hub_snapshot(config_dir, projects):
     """汇总看板『经验与反馈』所需数据；对各工程完全只读。"""
-    environments = list_notes(config_dir, "env")
-    playbooks = list_notes(config_dir, "playbook")
+    errors, failed, partial = [], 0, 0
+    environments = list_notes(config_dir, "env", errors)
+    playbooks = list_notes(config_dir, "playbook", errors)
     feedbacks, signals, lessons = [], [], []
     for p in projects:
-        if p.get("errors") and not Path(p.get("path", "")).is_dir():
+        root = Path(p.get("path", ""))
+        if not p.get("path") or not inside(root, root / ".agents") or not (root / ".agents").is_dir():
+            failed += 1
+            errors.append(f"{p['name']} · 协作目录不可用 {root}")
             continue
         collected = collect_project_signals(p["path"], p["name"], bool(p.get("maintenance")))
+        issues = list(dict.fromkeys(p.get("errors", []) + collected["errors"]))
+        if issues:
+            partial += 1
+            errors.extend(f"{p['name']} · {issue}" for issue in issues)
         feedbacks.extend(collected["feedbacks"])
         signals.extend(collected["signals"])
         if collected["lessons"]:
             lessons.append(collected["lessons"])
     return dict(
+        failed=failed, partial=partial, errors=errors,
         environments=environments,
         playbooks=playbooks,
         lessons=lessons,
@@ -273,16 +316,16 @@ def search_memory(config_dir, projects, query, kind="all"):
             candidates.append(("playbook", "跨工程领域手册", item["title"], Path(item["file"])))
     for p in projects:
         root = Path(p.get("path", ""))
-        if not root.is_dir():
+        if not p.get("path") or not root.is_dir():
             continue
         if "lessons" in allowed:
             lf = root / "docs/lessons.md"
-            if lf.is_file() and lf.resolve().is_relative_to(root.resolve()):
+            if inside(root, lf) and lf.is_file():
                 candidates.append(("lessons", p["name"], "docs/lessons.md", lf))
         if "feedback" in allowed:
             fb_dir = root / ".agents/feedback"
-            if fb_dir.is_dir() and fb_dir.resolve().is_relative_to(root.resolve()):
-                for f in sorted(fb_dir.rglob("*.md")):
+            if inside(root, fb_dir) and fb_dir.is_dir():
+                for f in markdown(root, fb_dir, [], True):
                     if f.stem.lower() != "readme" and not f.stem.lower().startswith("template"):
                         candidates.append(("feedback", p["name"], f.name, f))
     matches = []
@@ -296,23 +339,78 @@ def search_memory(config_dir, projects, query, kind="all"):
             continue
         hit_lines = [line.strip() for line in raw.splitlines()
                      if line.strip() and any(tok in line.lower() for tok in tokens)]
+        # 优先返回多词同时命中的正文，避免标题和 scope 占满摘要。
+        hit_lines.sort(key=lambda line: (line.startswith(("#", "- scope:", "- target:")),
+                                         -sum(tok in line.lower() for tok in tokens)))
         snippet = _clean_excerpt(" / ".join(hit_lines[:2]) or raw, 200)
         matches.append(dict(layer=layer, source=source, title=title, snippet=snippet, file=str(path)))
     return matches
+
+
+def fingerprint(path):
+    # 换行符差异不影响跨平台复用，手册内容改变则要求重新核验。
+    text = path.read_text(encoding="utf-8-sig")
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+def recall(config_dir, root, query, environment=False):
+    """只读当前工程及共享手册，不加载项目登记表或其他工程。"""
+    local = [dict(name=root.name, path=str(root))]
+    if environment:
+        return search_memory(config_dir, [], query, "env")[:3]
+    hits = search_memory(config_dir, local, query, "lessons")
+    for hit in search_memory(config_dir, [], query, "playbook")[:3 - len(hits)]:
+        path = Path(hit["file"])
+        hit["key"] = f"{path.stem}@{fingerprint(path)}"
+        hits.append(hit)
+    return hits
+
+
+def verify_reuse(config_dir, key, source, origin, root, task):
+    """核对两份任务证据的一致性，不执行经验文本中的命令。"""
+    slug, _, revision = key.partition("@")
+    note = config_dir / "playbooks" / (safe_slug(slug) + ".md")
+    if not inside(config_dir, note) or not note.is_file() or fingerprint(note) != revision:
+        raise ValueError("手册不存在或版本已变，请重新检索和复验")
+    source, root = source.resolve(), root.resolve()
+    if source == root or source.samefile(root):
+        raise ValueError("需要不同的来源与目标工程")
+    evidence = []
+    for project, ident, action in ((source, origin, "沉淀"), (root, task, "复用")):
+        folder = project / ".agents/tasks"
+        if inside(project, project / "docs/maintenance/COORDINATION.md") and (
+                project / "docs/maintenance/COORDINATION.md").is_file():
+            folder = project / "docs/maintenance/tasks"
+        path = folder / (safe_slug(ident) + ".md")
+        if not inside(project, path) or not path.is_file():
+            raise ValueError(f"任务不可用 {path}")
+        _, sections = _sections(path.read_text(encoding="utf-8-sig"))
+        prefix = f"- 经验{action}: {key} | "
+        rows = [s[len(prefix):] for s in sections.get("Verification", "").splitlines()
+                if s.startswith(prefix)]
+        if len(rows) != 1 or not rows[0].startswith("pass | ") or rows[0][7:].strip() in ("", "无", "-"):
+            raise ValueError(f"{path} 需要唯一通过的经验{action}记录及验证证据")
+        evidence.append((path, rows[0][7:].strip()))
+    if evidence[0][0].samefile(evidence[1][0]):
+        raise ValueError("来源与目标不能共用同一份任务记录")
+    return evidence
 
 
 def build_digest(config_dir, projects, include_maintenance=False, write=True):
     config_dir = Path(config_dir).resolve()
     targets = [p for p in projects if include_maintenance or not p.get("maintenance")]
     hub = hub_snapshot(config_dir, targets)
+    complete = len(targets) - hub["partial"] - hub["failed"]
     blocked = [dict(project=p["name"], id=t["id"], title=t["title"], blocker=t["blocker"], file=t["file"])
                for p in targets for t in p.get("tasks", []) if t.get("status") == "blocked"]
     lines = [
         "# 跨工程反馈与分层经验聚合摘要",
         "",
         f"- 生成日期：{date.today().isoformat()}",
-        f"- 扫描工程数：{len(targets)}（正式反馈 {len(hub['feedbacks'])} 条，任务问题／备注 {len(hub['signals'])} 条，当前阻塞 {len(blocked)} 条）",
+        f"- 登记 {len(targets)}，完整 {complete}，部分 {hub['partial']}，失败 {hub['failed']}（正式反馈 {len(hub['feedbacks'])} 条，任务问题／备注 {len(hub['signals'])} 条，当前阻塞 {len(blocked)} 条）",
         f"- 本地分层档案：系统环境 {len(hub['environments'])} 份，领域手册 {len(hub['playbooks'])} 份，单工程 lessons {len(hub['lessons'])} 份",
+        "",
+        *(f"- 读取警告 {issue}" for issue in hub["errors"]),
         "",
         "## 1. 正式模板反馈（.agents/feedback）",
         "",
@@ -375,7 +473,7 @@ def build_digest(config_dir, projects, include_maintenance=False, write=True):
     return dict(
         path=str(digest_path),
         content=content,
-        projects=len(targets),
+        projects=complete, partial=hub["partial"], failed=hub["failed"],
         feedbacks=len(hub["feedbacks"]),
         signals=len(hub["signals"]),
         blocked=len(blocked),

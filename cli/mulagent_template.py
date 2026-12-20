@@ -68,6 +68,16 @@ def parser():
     mem_init.add_argument("kind", choices=("env", "playbook"), help="env=系统环境档案，playbook=技术领域手册")
     mem_init.add_argument("slug", help="文件名标识，如 local-win11 或 blender-mmd")
     mem_init.add_argument("--title", help="自定义标题")
+    recall = mem_sub.add_parser("recall", help="按需查本工程和共享手册，最多三条")
+    recall.add_argument("query")
+    recall.add_argument("--root", type=Path, default=Path.cwd())
+    recall.add_argument("--env", action="store_true", help="仅查本机环境档案")
+    verify = mem_sub.add_parser("verify", help="核对跨工程复验记录，不执行命令")
+    verify.add_argument("key", help="手册名@版本指纹")
+    verify.add_argument("--source", type=Path, required=True, help="来源协作目录")
+    verify.add_argument("--origin", required=True, help="来源任务 ID")
+    verify.add_argument("--root", type=Path, default=Path.cwd())
+    verify.add_argument("--task", required=True, help="目标任务 ID")
     mem_search = mem_sub.add_parser("search", help="跨环境档案、领域手册、单工程 lessons 与反馈检索")
     mem_search.add_argument("query", help="搜索关键词（空格分隔多词同时匹配）")
     mem_search.add_argument("--kind", choices=("all", "env", "playbook", "lessons", "feedback"), default="all")
@@ -108,13 +118,13 @@ def main():
             raise ValueError("无效端口")
         server.serve(args.port, not args.no_open)
     elif cmd == "digest":
-        projects = server.snapshot()["projects"]
+        projects = server.snapshot(with_hub=False)["projects"]
         report = memory.build_digest(server.CONFIG.parent, projects,
                                      args.include_maintenance, not args.no_write)
         if args.no_write:
             print(report["content"])
         else:
-            print(f"已生成摘要 {report['path']}（工程 {report['projects']}，反馈 {report['feedbacks']}，"
+            print(f"已生成摘要 {report['path']}（完整 {report['projects']}，部分 {report['partial']}，失败 {report['failed']}，反馈 {report['feedbacks']}，"
                   f"问题/备注 {report['signals']}，环境 {report['environments']}，领域手册 {report['playbooks']}）")
     elif cmd == "memory":
         cfg = server.CONFIG.parent
@@ -127,9 +137,19 @@ def main():
                 print("暂无记录。可用 mulagent_template memory init env|playbook <名称> 创建。")
         elif args.mem_cmd == "init":
             print("已创建", memory.init_note(cfg, args.kind, args.slug, args.title))
+        elif args.mem_cmd == "verify":
+            records = memory.verify_reuse(cfg, args.key, args.source, args.origin, root, args.task)
+            print("两工程复验证据一致（未执行记录中的命令）", args.key)
+            for path, proof in records:
+                print(path, proof)
         else:
-            hits = memory.search_memory(cfg, server.snapshot()["projects"], args.query, args.kind)
+            if args.mem_cmd == "recall":
+                hits = memory.recall(cfg, root, args.query, args.env)
+            else:
+                hits = memory.search_memory(cfg, server.snapshot(with_hub=False)["projects"], args.query, args.kind)
             for h in hits:
+                if "key" in h:
+                    print(h["key"])
                 print(f"[{h['layer']} · {h['source']}] {h['title']} -> {h['file']}\n  {h['snippet']}")
             if not hits:
                 print("未找到匹配项")
@@ -139,7 +159,7 @@ def main():
             if check(HOME):
                 return 1
         failed = False
-        for item in server.snapshot()["projects"]:
+        for item in server.snapshot(with_hub=False)["projects"]:
             print(item["name"], item["path"], "；".join(item["errors"]))
             failed |= bool(item["errors"])
         return int(failed and cmd == "doctor")

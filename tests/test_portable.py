@@ -72,6 +72,8 @@ class PortableTests(unittest.TestCase):
         run(command, "memory", "init", "playbook", "blender-mmd", "--title", "Blender 经验")
         self.assertIn("local-host", run(command, "memory", "list", "--kind", "env").decode("utf-8"))
         self.assertIn("Blender 经验", run(command, "memory", "search", "Blender", "--kind", "playbook").decode("utf-8"))
+        recalled = run(command, "memory", "recall", "Blender").decode("utf-8")
+        self.assertIn("blender-mmd@", recalled)
         run(command, "digest")
         self.assertTrue((home / "config/feedback-digest.md").is_file())
         self.assertFalse(run("git", "status", "--porcelain").strip())

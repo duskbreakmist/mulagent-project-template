@@ -4,7 +4,17 @@
 
 ## 待办与规划
 
+- [TPL017](tasks/TPL017.md) 经验版本与过期管理
+- [TPL018](tasks/TPL018.md) 跨工程重复问题识别
+- [TPL019](tasks/TPL019.md) 候选改进与效果追踪
+- [TPL020](tasks/TPL020.md) 批量检查和模板更新命令
+- [TPL021](tasks/TPL021.md) 领域手册备份与迁移
+
 - [TPL013-I18N](tasks/TPL013-I18N.md)：多语言锚点兼容与安装期英文模板（`init --lang en`）两阶段方案规划（`todo` / `proposed`，待确认启动）。
+
+## 按需检索与跨工程复验（已完成）
+
+2026-12-20 [TPL015](tasks/TPL015.md) 与 [TPL016](tasks/TPL016.md) 修复读取异常统计与路径边界，新增按需回忆、两工程任务复验证据核对和[操作说明](../optional/evolution.md)。沿用原有 35 项分发清单。
 
 ## 四层经验分离、反馈聚合与轻量自进化（已完成）
 
